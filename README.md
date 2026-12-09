@@ -50,5 +50,5 @@ This opens the page in your installed Chrome at 1920×1080 and 1366×768, screen
 
 ## Before class
 
-- Replace `[Your Name]` on the title screen (search `index.html` for `[Your Name]`).
+- Name and UID are on the title screen.
 - Confirm in your notebook that the fixed ±1.40% is the 90% quantile of |daily return| over 2015–2018 (screen 4 describes it that way).
