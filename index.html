@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honest Forecast Ranges for the Stock Market</title>
+<style>
+:root{color-scheme:light;
+  --paper:#E9EEF2; --panel:#F4F7F9; --letter:#D5DDE4; --ink:#1B1F27; --mut:#55606B; --faint:#C9D2DA;
+  --blue:#0078BF; --pink:#FF48B0; --yellow:#FFE800; --orange:#FF6C2F; --green:#00A95C;
+  --purple:#765BA7; --sun:#E8A400; --gray:#8D8D8D;
+  --head:'Bahnschrift','Arial Narrow',Arial,sans-serif;
+  --body:'Sitka Text',Georgia,'Times New Roman',serif;
+  --mono:Consolas,'Courier New',monospace;
+  --acc:var(--blue);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body[data-theme=white]{--paper:#FBFBFC;--panel:#F1F3F5;--letter:#E2E5E9;--faint:#DADDE2}
+body[data-theme=mint]{--paper:#E4F0EA;--panel:#F2F8F5;--letter:#CFE0D7;--faint:#C3D6CC}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--letter);color:var(--ink);font-family:var(--body)}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;background:var(--paper);overflow:hidden}
+/* riso grain over everything */
+#grain{position:absolute;inset:0;pointer-events:none;z-index:50;opacity:.22;mix-blend-mode:multiply;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* ---------- chrome ---------- */
+#top{position:absolute;left:0;right:0;top:0;height:58px;display:flex;align-items:stretch;border-bottom:2px solid var(--ink);z-index:20;background:var(--paper);font-family:var(--head)}
+#logo{display:flex;align-items:center;gap:10px;padding:0 20px;border-right:2px solid var(--ink);font-weight:700;font-size:17px;letter-spacing:.05em;font-stretch:80%;white-space:nowrap}
+#tabs{flex:1;display:flex}
+#tabs button{flex:1;border:0;border-right:1px solid var(--faint);background:none;font:inherit;font-size:14.5px;font-stretch:85%;letter-spacing:.04em;color:var(--mut);cursor:pointer;position:relative;padding-top:4px}
+#tabs button.done{color:var(--ink)}
+#tabs button.ps{border-left:3px solid var(--ink)}
+#tabs button.ps::before{content:attr(data-part);position:absolute;left:5px;top:3px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--mut);font-weight:400}
+.nexthint{background:var(--yellow);color:var(--ink);padding:4px 12px;font-family:var(--head);font-size:17px;font-weight:700;font-stretch:85%;letter-spacing:.02em}
+#tabs button.cur{color:var(--ink);font-weight:700;background:var(--yellow);mix-blend-mode:multiply}
+#tabs button i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+#tabs button.done i{transform:scaleX(1)}
+#tabs button.cur i{transform:scaleX(var(--p,0))}
+#count{display:flex;align-items:center;padding:0 18px;border-left:2px solid var(--ink);font-size:26px;font-weight:700;font-stretch:75%;gap:10px;min-width:150px;justify-content:center}
+#count small{font-size:14px;color:var(--mut);font-weight:400}
+#timer{font-family:var(--mono);font-size:16px;background:var(--ink);color:var(--paper);padding:3px 8px;display:none}
+#bottom{position:absolute;left:0;right:0;bottom:0;height:56px;border-top:2px solid var(--ink);display:flex;align-items:center;gap:7px;padding:0 18px;z-index:20;background:var(--paper);font-family:var(--head)}
+#bottom .lbl{font-size:12px;letter-spacing:.16em;color:var(--mut);white-space:nowrap;margin-right:4px}
+#shelf{display:flex;gap:6px;overflow:hidden;flex:1;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.chip{font-size:15px;padding:4px 9px;border:1.5px solid var(--ink);white-space:nowrap;font-stretch:85%;cursor:help;background:var(--paper)}
+.chip.new{background:var(--yellow)}
+#keys{font-family:var(--mono);font-size:13px;color:var(--mut);white-space:nowrap}
+#keys b{border:1.5px solid var(--ink);padding:0 5px;color:var(--ink);font-weight:400;background:#fff;margin:0 1px}
+/* ---------- screens ---------- */
+.screen{position:absolute;left:0;right:0;top:58px;bottom:56px;display:none;overflow:hidden}
+.screen.on{display:block}
+.pad{position:absolute;left:72px;right:72px;top:34px;bottom:26px}
+.kick{font-family:var(--mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+h1,h2{font-family:var(--head);font-weight:700;font-stretch:75%;line-height:.96;letter-spacing:-.005em}
+h1{font-size:104px}
+h2{font-size:62px;margin-top:6px}
+.mis{text-shadow:3px 3px 0 color-mix(in srgb,var(--acc) 55%,transparent)}
+p,li{font-size:24px;line-height:1.38}
+.small{font-size:19px;line-height:1.4}
+.mut{color:var(--mut)}
+.big{font-family:var(--head);font-weight:700;font-stretch:75%;line-height:.95}
+.hl{background:linear-gradient(transparent 12%,var(--yellow) 12%,var(--yellow) 92%,transparent 92%);mix-blend-mode:multiply;padding:0 6px}
+.box{border:2px solid var(--ink);background:#fff}
+.tag{position:absolute;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;z-index:3;white-space:nowrap}
+.tag.ill{border:1.5px dashed var(--mut);color:var(--mut);background:var(--paper)}
+.tag.real{background:var(--ink);color:var(--paper)}
+.tag.inl{position:static;display:inline-block}
+.blob{position:absolute;mix-blend-mode:multiply;pointer-events:none;z-index:0}
+.dots{position:absolute;pointer-events:none;mix-blend-mode:multiply;z-index:0}
+.pad>*{position:relative;z-index:1}
+.pad>.tag{position:absolute}
+.pad>.abs{position:absolute}
+/* reveal */
+[data-step]{transition:opacity .45s, transform .45s}
+[data-step]:not(.shown){opacity:0;transform:translateY(14px);pointer-events:none}
+/* terms */
+.t{background:linear-gradient(transparent 55%,var(--yellow) 55%);border-bottom:2px dotted var(--ink);cursor:help;padding:0 2px}
+#pop{position:absolute;width:340px;background:#fff;border:2px solid var(--ink);box-shadow:7px 7px 0 var(--pink);z-index:40;padding:14px 16px 16px;display:none;pointer-events:none}
+#pop .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--head);font-stretch:80%}
+#pop .nm{font-weight:700;font-size:26px}
+#pop .ow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:#fff;padding:2px 7px;white-space:nowrap}
+#pop .df{font-size:18px;line-height:1.35;margin-top:8px}
+#pop svg{display:block;margin-top:10px;background:var(--panel)}
+/* buttons */
+.btn{font-family:var(--head);font-weight:700;font-size:20px;font-stretch:85%;letter-spacing:.04em;background:var(--ink);color:#fff;border:0;padding:12px 22px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn:active{transform:translateY(1px)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;background:var(--ink);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);cursor:pointer}
+/* notes */
+#notes{position:absolute;right:16px;top:72px;width:470px;max-height:740px;overflow:auto;background:var(--ink);color:#F4F7F9;z-index:45;padding:20px 22px;display:none;font-family:var(--body);box-shadow:8px 8px 0 var(--yellow)}
+#notes h4{font-family:var(--head);font-size:24px;font-stretch:80%;display:flex;justify-content:space-between}
+#notes h4 span{background:var(--yellow);color:var(--ink);padding:0 8px;font-size:18px}
+#notes ul{margin:12px 0 0 20px}
+#notes li{font-size:17px;line-height:1.45;margin-bottom:6px}
+/* flash cards */
+.fc{height:330px;border:2px solid var(--ink);background:#fff;padding:20px 20px;position:relative;cursor:pointer;transition:transform .25s, box-shadow .25s;box-shadow:6px 6px 0 var(--c)}
+.fc:hover{transform:translateY(-6px) rotate(-.6deg)}
+.fc .qn{font-family:var(--head);font-weight:700;font-stretch:75%;font-size:74px;line-height:.85;color:var(--c)}
+.fc .qt{font-size:22px;line-height:1.3;margin-top:14px}
+.fc .flip{position:absolute;left:20px;bottom:16px;font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--mut)}
+.fc .st{position:absolute;right:14px;bottom:12px;display:none}
+.fc.seen .st{display:block}
+.fc.seen .flip{display:none}
+.stamp{display:inline-block;font-family:var(--head);font-weight:700;font-stretch:75%;font-size:30px;letter-spacing:.06em;border:3px solid currentColor;padding:0 12px;transform:rotate(-4deg);mix-blend-mode:multiply}
+#modal{position:absolute;inset:0;z-index:42;display:none;background:rgba(30,30,36,.55)}
+#modal .card{position:absolute;left:90px;right:90px;top:70px;bottom:70px;background:var(--paper);border:3px solid var(--ink);box-shadow:12px 12px 0 var(--c);padding:34px 44px;animation:flip .45s ease}
+@keyframes flip{from{transform:perspective(1400px) rotateY(-80deg);opacity:0}to{transform:none;opacity:1}}
+#modal .x{position:absolute;right:20px;top:16px;font-family:var(--mono);font-size:14px;color:var(--mut);cursor:pointer}
+.leg{display:inline-flex;align-items:center;gap:7px;font-family:var(--head);font-size:17px;margin-right:16px;font-stretch:85%}
+.leg i{width:15px;height:15px;display:inline-block}
+svg text{font-family:var(--head)}
+.mtab{flex:1;font-family:var(--head);font-weight:700;font-stretch:80%;font-size:24px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:8px 10px;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center}
+.mtab i{width:16px;height:16px;border-radius:50%;display:inline-block}
+.mtab.on{background:var(--ink);color:#fff}
+svg .t{cursor:help}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="top">
+  <div id="logo"><svg width="32" height="20"><rect x="0" y="5" width="32" height="10" fill="#FFE800" style="mix-blend-mode:multiply"/><rect x="2" y="7" width="32" height="10" fill="#0078BF" opacity=".35"/><circle cx="8" cy="11" r="2.7" fill="#1E1E24"/><circle cx="16" cy="10" r="2.7" fill="#1E1E24"/><circle cx="25" cy="2.8" r="2.6" fill="#FF48B0"/></svg>INSIDE THE LINES</div>
+  <div id="tabs"></div>
+  <div id="count"><span id="cnum">01</span><small id="ctot">/ 10</small><span id="timer">00:00</span></div>
+</div>
+
+<!-- =============== 1 · TITLE =============== -->
+<section class="screen" data-name="Title" data-part="0" data-next="The problem: what we forecast, and why one fixed range is risky" data-time="0:30" style="--acc:var(--blue)"
+ data-notes="Open with the question on screen, not the paper title.|Say: I'm presenting a NeurIPS 2023 paper on forecast ranges and testing it on the S&P 500.|Press → twice: one day lands inside, one misses. That's the whole talk in two dots.">
+ <div class="blob" style="right:-140px;top:-170px;width:640px;height:640px;border-radius:50%;background:var(--blue);opacity:.9"></div>
+ <div class="blob" style="right:330px;top:250px;width:230px;height:230px;border-radius:50%;background:var(--yellow)"></div>
+ 
+ <div class="pad">
+  <div class="kick">DATA 643 · Time Series Analysis · paper presentation</div>
+  <h1 class="mis" style="margin-top:18px;max-width:900px">Honest forecast ranges for the stock market</h1>
+  <p style="margin-top:22px;max-width:860px">Reproducing <i>Conformal PID Control for Time Series Prediction</i> (Angelopoulos, Candès &amp; Tibshirani, NeurIPS 2023) on the S&amp;P 500, and making it react faster to crashes.</p>
+  <p class="small" style="margin-top:14px;font-family:var(--head);font-size:21px;font-stretch:85%">[Your Name] · University of Maryland · December 2026</p>
+  <svg id="heroBand" class="abs" width="1456" height="220" style="left:0;bottom:0"></svg>
+  <div class="tag ill" style="right:0;bottom:226px">Illustration</div>
+ </div>
+</section>
+
+<!-- =============== 2 · PROBLEM + FORECAST =============== -->
+<section class="screen" data-name="The problem" data-part="1" data-next="The old way: where ±1.4% comes from, and how it broke" data-time="1:30" style="--acc:var(--pink)"
+ data-notes="Read the quote: a forecast with a range. That is what we judge all talk.|Three words: SPY = one fund holding the 500 biggest U.S. companies, so its price is a quick read on the market. Return = % change from yesterday: 100 → 102 is +2%. 90% confidence = right on 9 days out of 10.|Step 1, the data: the paper tested on COVID-19 deaths (main result), electricity demand, single stocks (Amazon, Google, Microsoft) and temperature. It never used SPY or ±1.4%. I tested it on SPY, 2015–2024.|Step 2: the question for the next screen: where does ±1.4% come from, and does it hold? (The 70.8% / 64.1% results are shown there, once.)">
+ <div class="blob" style="left:-120px;bottom:-230px;width:520px;height:520px;border-radius:50%;background:var(--pink);opacity:.45"></div>
+ <div class="pad">
+  <div class="kick">Part 1 · The problem · 01</div>
+  <h2 class="mis">The problem: a fixed range breaks<br>when markets change</h2>
+  <div class="abs box" style="left:0;top:178px;width:700px;padding:18px 26px;box-shadow:8px 8px 0 var(--yellow)">
+    <p style="font-size:23px"><b>A forecast is more useful with a <span class="t" data-t="range">range</span>:</b></p>
+    <p style="font-size:31px;font-style:italic;line-height:1.28;margin-top:6px">“tomorrow <span class="t" data-t="spy">SPY</span> will move between <b>−1.4%</b> and <b>+1.4%</b>, with <b>90% confidence</b>.”</p>
+  </div>
+  <div class="abs" style="left:0;top:408px;width:700px">
+    <div class="kick" style="color:var(--ink)">Three words to know</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:10px">
+      <div class="box" style="padding:12px 14px;height:250px"><div class="big" style="font-size:30px"><span class="t" data-t="spy">SPY</span></div><svg id="w3a" width="194" height="104" style="margin-top:6px"></svg><div class="small" style="font-size:16px;line-height:1.3">one fund holding the 500 biggest U.S. companies ≈ "the market"</div></div>
+      <div class="box" style="padding:12px 14px;height:250px"><div class="big" style="font-size:30px"><span class="t" data-t="return">Return</span></div>
+        <div class="big" style="font-size:24px;margin-top:12px">100 → 102 = <span style="color:var(--blue);font-size:40px">+2%</span></div>
+        <div class="big" style="font-size:24px;margin-top:6px">100 → 97 = <span style="color:var(--pink);font-size:40px">−3%</span></div>
+        <div class="small" style="font-size:16px;line-height:1.3;margin-top:10px">% change from yesterday. <b>This</b> is the number we forecast.</div></div>
+      <div class="box" style="padding:12px 14px;height:250px"><div class="big" style="font-size:30px">90% <span class="t" data-t="coverage">confidence</span></div><svg id="w3c" width="194" height="104" style="margin-top:6px"></svg><div class="small" style="font-size:16px;line-height:1.3">right on <b>9 days out of 10</b>; 1 <span class="t" data-t="miss">miss</span> allowed</div></div>
+    </div>
+  </div>
+  <div class="abs" data-step="1" style="left:770px;right:0;top:178px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="box" style="padding:14px 18px;border-top:8px solid var(--blue);height:232px"><div class="kick" style="color:var(--blue)">The paper tested on</div>
+      <ul style="margin:8px 0 0 20px"><li class="small" style="font-size:17px"><b>COVID-19 deaths</b> by U.S. state (main result)</li><li class="small" style="font-size:17px">electricity demand</li><li class="small" style="font-size:17px"><b>single stocks</b>: Amazon, Google (2006–14), Microsoft (2015–21)</li><li class="small" style="font-size:17px">daily temperature</li></ul>
+      <div class="small" style="margin-top:6px;font-size:15px;color:var(--pink);font-weight:700">no SPY · no ±1.4%</div></div>
+    <div class="box" style="padding:14px 18px;border-top:8px solid var(--orange);height:232px"><div class="kick" style="color:var(--orange)">I tested it on</div>
+      <div class="big" style="font-size:48px;margin-top:4px">SPY</div><div class="small" style="font-size:17px">the S&amp;P 500 fund, daily prices, <b>2015–2024</b> (Yahoo Finance)</div>
+      <svg id="dataTl" width="300" height="46" style="margin-top:6px"></svg></div>
+  </div>
+  <div class="abs" data-step="2" style="left:770px;right:0;top:440px;background:var(--ink);color:var(--paper);padding:22px 26px">
+    <p style="font-size:30px;font-family:var(--head);font-stretch:85%;line-height:1.15">Where does the <span style="color:var(--yellow)">±1.4%</span> come from, and does it really hold <span style="color:var(--yellow)">90%</span> of the time?</p>
+    <p class="small" style="margin-top:10px;opacity:.85">Next: the simplest way to build that range, and what happened to it in 2020 and 2022 →</p>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 4 · THE OLD WAY =============== -->
+<section class="screen" data-name="Old way" data-part="1" data-next="The paper: a range that corrects itself" data-time="1:30" style="--acc:var(--gray)"
+ data-notes="This is the simplest baseline, the starting point everyone compares against. (Banks usually re-estimate on rolling windows; this is the frozen version.)|Walk the recipe: take 2015–2018 daily move sizes, ignore the sign, sort, cut at 90%. That cut is 1.40%.|On 2015–2018 itself it covers 90% by construction.|Then it is frozen and used on 2020–2024. 2020: 70.8%, 2022: 64.1%.|Last press: the paper's self-correcting range stays near 90% every year.">
+ 
+ <div class="pad">
+  <div class="kick">Part 1 · The problem · 02 · The existing method</div>
+  <h2 class="mis">The simplest baseline: learn one range, never update it</h2>
+  <div class="abs" style="left:0;top:116px;width:700px;background:var(--yellow);padding:22px 26px 20px;mix-blend-mode:multiply">
+    <div class="big" style="font-size:32px">How the <span class="t" data-t="fixed">±1.40%</span> is made</div>
+    <div class="small mut" style="margin-top:2px">the standard recipe, called <span class="t" data-t="split">split conformal</span></div>
+    <ol style="margin:12px 0 0 26px" id="recipe">
+      <li class="small">Take every trading day from <b>2015 to 2018</b>.</li>
+      <li class="small">Write down the <b>size</b> of SPY's move, ignoring the sign: −1.1% and +1.1% both count as 1.1%.</li>
+      <li class="small" data-step="1">Sort those sizes from smallest to largest.</li>
+      <li class="small" data-step="2">Find the value with <b>90% of days below it</b>. That value is <b>1.40%</b>.</li>
+      <li class="small" data-step="2">The range is then <b>−1.40% to +1.40%</b> for every future day, forever.</li>
+    </ol>
+  </div>
+  <div class="abs" style="left:0;top:488px;width:700px">
+    <svg id="sortSvg" width="700" height="190"></svg>
+    <div class="tag ill" style="right:0;top:0">Illustration</div>
+    <p class="small" data-step="2" style="margin-top:4px">On 2015–2018 itself it covers <b>exactly 90%</b> by construction.</p>
+  </div>
+  <div class="abs" data-step="3" style="left:770px;right:0;top:116px">
+    <svg id="tl4" width="686" height="60"></svg>
+    <div class="tag real inl" style="margin-top:10px">Real results · SPY · test 2020–2024</div>
+    <svg id="yearSvg" width="686" height="420" style="margin-top:4px"></svg>
+    <div style="margin-top:-4px"><span class="leg"><i style="background:var(--gray)"></i>Fixed ±1.40%</span><span class="leg" data-step="4"><i style="background:var(--blue)"></i>Paper's self-correcting range</span><span class="leg">- - - target 90%</span></div>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 5 · THE PAPER =============== -->
+<section class="screen" data-name="The paper" data-part="2" data-next="Claims: what the authors promise" data-time="1:00" style="--acc:var(--blue)"
+ data-notes="Is it a new method or an improvement? A NEW method: it combines conformal prediction with control theory.|Conformal prediction: honest ranges from past errors. Control theory: the maths of thermostats and cruise control.|Timeline: GARCH (1986) forecasts volatility; conformal prediction (2005) makes honest ranges but assumes the data doesn't change; ACI (2021) was the first fix for changing data but its range can blow up to infinite width; Conformal PID (2023) is this paper.">
+ <div class="blob" style="left:-160px;top:-160px;width:520px;height:520px;border-radius:50%;background:var(--blue);opacity:.25"></div>
+ <div class="pad">
+  <div class="kick">Part 2 · The paper · 03 · What it proposes</div>
+  <h2 class="mis">A range that corrects itself every day</h2>
+  <div class="abs box" style="left:0;top:120px;width:360px;height:420px;padding:26px 24px;transform:rotate(-1.6deg);box-shadow:8px 8px 0 var(--blue)">
+    <div class="mono small mut" style="font-size:13px;letter-spacing:.12em">NEURIPS 2023</div>
+    <div style="font-weight:700;font-size:27px;line-height:1.15;margin-top:10px">Conformal PID Control for Time Series Prediction</div>
+    <div class="small" style="margin-top:12px">Anastasios N. Angelopoulos<br>Emmanuel J. Candès<br>Ryan J. Tibshirani</div>
+    <div id="paperLines" style="margin-top:16px"></div>
+  </div>
+  <div class="abs" style="left:430px;right:0;top:126px">
+    <p style="font-family:var(--head);font-stretch:80%;font-size:40px;line-height:1.08">Put an honest range around <u>any</u> forecast, and let it <span class="hl">fix itself every day</span>.</p>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:30px">
+      <div class="box" style="padding:14px 18px;width:290px"><div class="big" style="font-size:30px"><span class="t" data-t="conformal">Conformal prediction</span></div><div class="small mut">honest ranges from past errors</div></div>
+      <div class="big" style="font-size:54px">+</div>
+      <div class="box" style="padding:14px 18px;width:270px"><div class="big" style="font-size:30px"><span class="t" data-t="control">Control theory</span></div><div class="small mut">thermostats, cruise control</div></div>
+      <div class="big" style="font-size:54px">=</div>
+      <div style="padding:14px 18px;flex:1;background:var(--blue);color:#fff"><div class="big" style="font-size:30px">Conformal PID</div><div class="small" style="opacity:.9">a <b>new</b> method</div></div>
+    </div>
+  </div>
+  <div class="abs" data-step="1" style="left:430px;right:0;top:400px">
+    <div class="kick" style="color:var(--ink)">Where it fits <span style="color:var(--mut)">· hover a name to see a picture</span></div>
+    <svg id="histSvg" width="1026" height="250" style="margin-top:6px"></svg>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 8 · CLAIMS =============== -->
+<section class="screen" data-name="Claims" data-part="2" data-next="The feedback loop: how the self-correction works (P)" data-time="1:00" style="--acc:var(--green)"
+ data-notes="These are the authors' claims, from the abstract.|A long-run coverage guarantee, even when the data shifts.|Adapts to seasonality, trends and general shifts.|Works with any forecaster: they used AR, Theta, Prophet and a Transformer.|Main evidence: 4-week-ahead U.S. statewide COVID-19 death forecasts, with better coverage than the CDC's official ensemble. Also electricity demand, market returns, temperature.|Transition: so how does the range correct itself? Next screen: the feedback loop.">
+ <div class="blob" style="right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:var(--green);opacity:.35"></div>
+ <div class="pad">
+  <div class="kick">Part 2 · The paper · 04 · What the authors claim</div>
+  <h2 class="mis">Four claims, before I tested them</h2>
+  <div class="abs" id="claims" style="left:0;right:0;top:110px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px"></div>
+  <div class="abs" data-step="4" style="left:0;right:0;bottom:0;border-top:2px solid var(--ink);padding-top:16px;display:flex;justify-content:space-between;align-items:center">
+    <p style="font-family:var(--head);font-stretch:85%;font-size:32px">So how does a range <span class="hl">correct itself</span>? Like a thermostat.</p><span class="big" style="font-size:44px">→</span>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 7 · LOOP =============== -->
+<section class="screen" data-name="Feedback loop" data-part="2" data-next="The methods: P, plus I, D, ACI and my GARCH version" data-time="1:30" style="--acc:var(--sun)"
+ data-notes="This is P, the heart of the paper. Click Next day (or press D) a few times.|Each day: set the range, see the real move, check inside or miss, adjust.|Where the numbers come from: my step size 0.2 × (miss − 10%). Miss: 0.2 × 0.9 = +0.18. Hit: 0.2 × (−0.1) = −0.02.|Ratio 9 : 1. Ten days with exactly 1 miss: +0.18 − 9 × 0.02 = 0, so the range stays put. 2 misses in 10 → net wider; 0 misses → net narrower. That is why misses settle at 1 day in 10.|The loop itself is the paper's P rule (they call it quantile tracking). The drawing and the 0.2 step are mine.|Keep clicking into the storm: P widens only after misses, so it lags. That lag is what my extension fixes.">
+ <div class="blob" style="left:-140px;bottom:-160px;width:460px;height:460px;border-radius:50%;background:var(--sun);opacity:.5"></div>
+ <div class="pad">
+  <div class="kick">Part 2 · The paper · 05 · The feedback loop (P) · rule from the paper, numbers are my settings</div>
+  <h2 class="mis">Miss → widen. Hit → tighten a little.</h2>
+  <svg id="loopSvg" class="abs" width="530" height="500" style="left:0;top:110px"></svg>
+  <div class="abs" style="left:560px;right:0;top:112px">
+    <div class="box" style="padding:16px 18px;position:relative">
+      <div class="tag ill" style="right:12px;top:12px">Illustration</div>
+      <div style="display:flex;gap:30px;align-items:baseline">
+        <div><span class="kick">Day</span> <span class="big" id="dayN" style="font-size:44px">0</span></div>
+        <div><span class="kick">Misses</span> <span class="big" id="missN" style="font-size:44px;color:var(--pink)">0</span></div>
+        <div><span class="kick">Miss rate</span> <span class="big" id="rateN" style="font-size:44px">–</span></div>
+      </div>
+      <svg id="stairSvg" width="852" height="250" style="margin-top:8px"></svg>
+      <div style="display:flex;gap:12px;margin-top:8px"><button class="btn" id="nextDay">Next day ▸</button><button class="btn ghost" id="tenDays">+10 days</button><button class="btn ghost" id="resetDays">Reset</button></div>
+    </div>
+    <div style="display:grid;grid-template-columns:.9fr .9fr 1.5fr;gap:18px;margin-top:14px;align-items:center">
+      <div><div class="big" style="font-size:52px;color:var(--pink)">+0.18</div><div class="small" style="font-size:17px">after a <b>miss</b><br>e.g. ±1.40% → ±1.58%</div></div>
+      <div><div class="big" style="font-size:52px;color:var(--blue)">−0.02</div><div class="small" style="font-size:17px">after a <b>hit</b><br>e.g. ±1.40% → ±1.38%</div></div>
+      <div><svg id="balSvg" width="420" height="96"></svg></div>
+    </div>
+    <div style="margin-top:12px;background:var(--yellow);padding:10px 16px;mix-blend-mode:multiply">
+      <p style="font-size:21px;line-height:1.3"><b>In one line:</b> every day, check the range. Outside → widen by 0.18. Inside → narrow by 0.02. <b>1 miss = 9 hits (ratio 9 : 1)</b>, so the range stops moving exactly when 1 day in 10 is a miss.</p>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 6 · METHODS =============== -->
+<section class="screen" data-name="Methods" data-part="2" data-next="Fixes & gaps: what the paper fixed, and what it left open" data-time="1:30" style="--acc:var(--purple)"
+ data-notes="Press → to switch method; the same made-up days are replayed each time.|Fixed: never moves, so the storm breaks it.|ACI (2021): turns a confidence knob. After misses it asks for 94.5%, 99%, then over 100%, and the only honest range is infinite. That is the flaw the paper fixes.|P = Proportional: change the width directly. Miss +0.18, hit −0.02. Never infinite, but it only moves after a miss.|PI: I = Integral, the running total of misses. A long run of misses pushes harder.|PID: D = Derivative, look ahead. A small model forecasts tomorrow's error size and moves the range first. The paper says this can also hurt.|P + GARCH (mine): GARCH forecasts jumpiness from the size of recent moves. It widens the day AFTER a big move, before any miss.|Last press: P, PI, PID are the paper's; ACI is what it fixes; Fixed is my baseline; P + GARCH is mine. The paper prefers PI. Which works best on SPY? Answered after my questions (take-home).">
+ <div class="pad">
+  <div class="kick">Part 2 · The paper · 06 · The methods</div>
+  <h2 class="mis">Six ways to set the range <span style="font-size:34px;color:var(--mut)">· press → to try each</span></h2>
+  <div class="abs" id="mTabs" style="left:0;right:0;top:96px;display:flex;gap:10px"></div>
+  <div class="abs box" style="left:0;top:162px;width:880px;height:538px;padding:14px 18px">
+    <div class="tag ill" style="right:12px;top:12px">Illustration · 70 made-up days</div>
+    <div class="kick" style="color:var(--ink)">Same made-up days for every method</div>
+    <svg id="simSvg" width="844" height="400" style="margin-top:8px"></svg>
+    <div style="display:flex;gap:22px;align-items:center;margin-top:8px">
+      <span class="leg"><i style="background:var(--ink);border-radius:50%"></i>a day, inside</span>
+      <span class="leg"><i style="background:var(--pink);border-radius:50%"></i>a miss</span>
+      <span class="small" id="simStat" style="margin-left:auto"></span>
+      <button class="btn ghost" id="replay" style="font-size:16px;padding:6px 14px">▶ replay</button>
+    </div>
+  </div>
+  <div class="abs" id="mCard" style="left:906px;right:0;top:162px;height:538px"></div>
+  <div class="abs" data-step="6" style="left:0;right:0;top:162px;height:538px;background:var(--paper);z-index:6;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:20px">
+    <div class="box" style="padding:18px 20px;border-top:10px solid var(--ink)">
+      <div class="big" style="font-size:34px">Which are in the paper?</div>
+      <div style="margin-top:14px;display:grid;gap:12px">
+        <div><span class="leg"><i style="background:var(--gray)"></i><b>Fixed</b></span><div class="small" style="font-size:16px">baseline I added (standard split conformal)</div></div>
+        <div><span class="leg"><i style="background:var(--green)"></i><b>ACI</b></span><div class="small" style="font-size:16px">earlier method (2021): <b>the one the paper fixes</b></div></div>
+        <div style="background:var(--blue);color:#fff;padding:10px 12px"><div class="big" style="font-size:28px">P · PI · PID ✓</div><div class="small" style="font-size:16px">the paper's own methods</div></div>
+        <div><span class="leg"><i style="background:var(--orange)"></i><b>P + GARCH</b></span><div class="small" style="font-size:16px">my extension, not in the paper</div></div>
+      </div>
+    </div>
+    <div class="box" style="padding:18px 20px;border-top:10px solid var(--blue)">
+      <div class="big" style="font-size:34px">The paper's verdict</div>
+      <p class="small" style="margin-top:14px;font-style:italic">"We found the combination of quantile tracking and integration to consistently yield robust and favorable performance."</p>
+      <div class="big" style="font-size:46px;color:var(--purple);margin-top:12px">→ PI</div><div class="small" style="font-size:16px">quantile tracking = P · integration = I</div>
+      <p class="small" style="margin-top:14px">On D, the paper is cautious: scorecasting <b>"can actually hurt"</b>.</p>
+    </div>
+    <div class="box" style="padding:18px 20px;border-top:10px solid var(--orange);position:relative">
+      <div class="big" style="font-size:34px">Which one works best?</div>
+      <p class="small" style="margin-top:14px">The paper picks PI on its own data. Does that hold on the <b>stock market</b>, and in a <b>crash</b>?</p>
+      <div class="big" style="font-size:32px;margin-top:20px;color:var(--orange);line-height:1.05">I ran all six on SPY,<br>2020–2024.</div>
+      <p class="small" style="margin-top:12px">First: what the paper fixed, and the gaps it left. Each gap became one of my questions. The verdict is on the take-home screen.</p>
+      <div style="position:absolute;left:20px;right:20px;bottom:18px;background:var(--ink);color:var(--paper);padding:12px 14px;font-size:18px;line-height:1.35">Next: fixes &amp; gaps →</div>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 9 · FIXES AND GAPS =============== -->
+<section class="screen" data-name="Fixes & gaps" data-part="3" data-next="My questions: testing each gap on SPY" data-time="1:00" style="--acc:var(--pink)"
+ data-notes="Left side is the paper's own result, not mine. Before: ACI (Gibbs &amp; Candès 2021). After a run of misses ACI can output an infinitely wide range: 'anything can happen tomorrow'.|Paper's Amazon test (AR forecaster): both hit 89.4% coverage, but ACI's average width was infinite; P's was 17.6.|The fix: P adjusts the range's width directly instead of the confidence level, so it never blows up. The paper shows ACI is a special case of this.|Right side: what the paper leaves open. Each gap became one of my questions.|1 · The guarantee is a long-run average; it says nothing about the days right after a crash starts → Q4.|2 · P reacts to WHETHER it missed, not to HOW BIG the move was, so it lags in a crash → my GARCH extension (Methods, last tab).|3 · Its market tests were single stocks (Amazon and Google 2006–2014, Microsoft 2015–2021), not the whole-market fund → Q1, SPY.|4 · Extra parts are not always better: the paper itself says D 'can actually hurt', and the I settings are hand-set per dataset → Q3.|Note: the fixed ±1.40% baseline and every SPY number are from my test, not from the paper.">
+ <div class="blob" style="right:-140px;bottom:-180px;width:480px;height:480px;border-radius:50%;background:var(--pink);opacity:.3"></div>
+ <div class="pad">
+  <div class="kick">Part 3 · My test · 07 · Fixes and gaps</div>
+  <h2 class="mis">What the paper fixes, and what it leaves open</h2>
+  <div class="abs box" style="left:0;top:116px;width:660px;padding:22px 26px 20px;box-shadow:8px 8px 0 var(--blue)">
+    <div class="big" style="font-size:34px;color:var(--blue)">✓ What it fixes</div>
+    <p class="small" style="margin-top:8px">The method before it, <span class="t" data-t="aci">ACI</span> (2021), can panic after a run of misses and say <i>"tomorrow, anything can happen"</i>: an <b>infinitely wide</b> range. True, but useless.</p>
+    <svg id="aciSvg" width="608" height="170" style="margin-top:12px"></svg>
+    <div class="tag real inl" style="margin-top:4px;background:var(--blue)">The paper's results · Amazon stock · AR forecaster</div>
+    <p class="small" style="margin-top:12px"><b>The fix:</b> adjust the range's <b>width</b> directly (P), not its confidence level, so it never blows up. ACI turns out to be a special case of the paper's method.</p>
+  </div>
+  <p class="abs small mut" style="left:0;bottom:0;width:660px;font-size:16px">The fixed ±1.40% baseline and every SPY number in this talk come from <b>my</b> test, not from the paper.</p>
+  <div class="abs" style="left:730px;right:0;top:116px">
+    <div class="big" style="font-size:34px;color:var(--pink)">? What it leaves open</div>
+    <div class="small mut" style="margin-top:2px">each gap became one of my questions, or my extension</div>
+    <div id="gaps" style="margin-top:12px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- =============== 9 · QUESTIONS =============== -->
+<section class="screen" data-name="My questions" data-part="3" data-next="Take-home: which method wins, and the catch" data-time="3:00" style="--acc:var(--orange)"
+ data-notes="Setup first: SPY daily, 2015–2024. Learn 2015–18, tune 2019, test 2020–24 (1,258 trading days, never peeked at). Each day's range uses only earlier data.|Three conditions: all days (1,258), turbulent periods (430), first 5 days after a shock (40 days, 8 shocks).|Click each card (or press 1–4). Q1 yes, Q2 yes, Q3 partly, Q4 yes it hides.|Q3: say 'likely' because I was tuned on calm 2019.|Q4: with only 40 shock days, small gaps between methods are noise; the drop for everyone is the point.">
+ <div class="dots" style="right:-10px;bottom:-10px;width:360px;height:90px;background-image:radial-gradient(var(--orange) 2px,transparent 2.4px);background-size:10px 10px;opacity:.5"></div>
+ <div class="pad">
+  <div class="kick">Part 3 · My test · 08 · Four questions</div>
+  <h2 class="mis">Four questions I asked the data</h2>
+  <div class="abs" style="left:0;right:0;top:96px">
+    <svg id="setupSvg" width="1456" height="150"></svg>
+  </div>
+  <div class="abs" id="cards" style="left:0;right:0;top:282px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px"></div>
+  <div class="abs small mut" style="left:0;bottom:0">Click a card or press <b>1–4</b> to flip it. Words: <span class="t" data-t="test">test period</span> · <span class="t" data-t="turbulent">turbulent</span> · <span class="t" data-t="shock">shock</span> · <span style="color:var(--blue)">■</span> testing the paper's claims · <span style="color:var(--orange)">■</span> my own questions</div>
+ </div>
+</section>
+
+<!-- =============== 10 · TAKE-HOME =============== -->
+<section class="screen" data-name="Take-home" data-part="3" data-next="" data-time="0:45" style="--acc:var(--orange)"
+ data-notes="Three numbers: 89.8% coverage with the paper's P (Q1); 5 → 0 infinite-range days, ACI vs the paper (Q2); but only 55–68% right after a shock (Q4).|Step 1, which is best? No single winner: P keeps the promise (89.8%), PID has the best score (4.99), P + GARCH is best in the crash (8 misses vs 18 for P), and PI, the paper's pick, gave no gain on SPY (5.63).|Step 2: One line: the paper keeps its promise on average; check crash periods, and in finance pair it with a volatility model.|Then strengths and weaknesses, and open for questions.">
+ <div class="blob" style="right:-160px;bottom:-200px;width:600px;height:600px;border-radius:50%;background:var(--orange);opacity:.35"></div>
+ <div class="pad">
+  <div class="kick">Part 3 · My test · Take-home</div>
+  <h2 class="mis" style="font-size:56px">The paper keeps its promise <u>on average</u>.<br><span class="hl">Check crash periods, and in finance pair it with a volatility model.</span></h2>
+  <div class="abs" style="left:0;right:0;top:186px;display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)">
+    <div style="padding:18px 24px;border-right:2px solid var(--ink)"><div class="big" style="font-size:84px;color:var(--blue)">89.8%</div><div class="small">coverage with the paper's P, 2020–2024</div></div>
+    <div style="padding:18px 24px;border-right:2px solid var(--ink)"><div class="big" style="font-size:84px;color:var(--green)">5 → 0</div><div class="small">days with an infinite range, ACI vs the paper</div></div>
+    <div style="padding:18px 24px"><div class="big" style="font-size:84px;color:var(--pink)">55–68%</div><div class="small">coverage in the first 5 days after a shock</div></div>
+  </div>
+  <div class="abs" data-step="1" style="left:0;right:0;top:352px;display:grid;grid-template-columns:.8fr 1fr 1fr 1fr 1fr;gap:14px">
+    <div style="background:var(--ink);color:var(--paper);padding:10px 16px;display:flex;align-items:center"><div class="big" style="font-size:28px">Which method<br>is best?</div></div>
+    <div class="box" style="padding:8px 14px"><div class="small mut" style="font-size:15px">Keeps the 90% promise</div><div class="big" style="font-size:32px;color:var(--blue)">P · 89.8%</div></div>
+    <div class="box" style="padding:8px 14px"><div class="small mut" style="font-size:15px">Best score (width + misses)</div><div class="big" style="font-size:32px;color:var(--sun)">PID · 4.99</div></div>
+    <div class="box" style="padding:8px 14px"><div class="small mut" style="font-size:15px">Best in the COVID crash</div><div class="big" style="font-size:32px;color:var(--orange)">P + GARCH · 8</div></div>
+    <div class="box" style="padding:8px 14px"><div class="small mut" style="font-size:15px">The paper's pick, on SPY</div><div class="big" style="font-size:32px;color:var(--purple)">PI · no gain</div></div>
+  </div>
+  <div class="abs" data-step="2" style="left:0;right:0;top:470px;display:grid;grid-template-columns:1fr 1.15fr .85fr;gap:34px">
+    <div><div class="big" style="font-size:28px">Strengths</div><ul style="margin:8px 0 0 22px"><li class="small">formal guarantee, no assumptions about the data</li><li class="small">works with any forecaster</li><li class="small">public, extendable code</li></ul></div>
+    <div><div class="big" style="font-size:28px">Weaknesses</div><ul style="margin:8px 0 0 22px"><li class="small">long-run average only: 55–68% right after shocks</li><li class="small">integrator settings hand-set per dataset in the code's config files</li><li class="small">D refits a Theta model every step (slow)</li><li class="small">my study: one asset, one period, only 8 shocks</li></ul></div>
+    <div style="background:var(--ink);color:var(--paper);padding:22px"><div class="big" style="font-size:56px">Thank you.<br><span style="color:var(--yellow)">Questions?</span></div></div>
+  </div>
+  <div class="abs mono" style="left:0;bottom:0;font-size:13px;color:var(--mut)">Paper: arxiv.org/abs/2307.16895 · Code: github.com/aangelopoulos/conformal-time-series · Data: SPY daily prices, Yahoo Finance, 2015–2024</div>
+ </div>
+</section>
+
+<div id="bottom"><span class="lbl" id="wl">WORDS LEARNED</span><div id="shelf"></div><span id="keys"><b>←</b><b>→</b> move · <b>N</b> notes · <b>T</b> timer · <b>C</b> colors · <b>F</b> full screen</span></div>
+<div id="pop"></div>
+<div id="notes"></div>
+<div id="modal"><div class="card"><span class="x">ESC · close</span><div id="mbody"></div></div></div>
+<div id="grain"></div>
+</div>
+
+<script>
+"use strict";
+const NS='http://www.w3.org/2000/svg';
+const K={ink:'#1B1F27',mut:'#55606B',faint:'#C9D2DA',paper:'#E9EEF2',blue:'#0078BF',pink:'#FF48B0',yellow:'#FFE800',orange:'#FF6C2F',green:'#00A95C',purple:'#765BA7',sun:'#E8A400',gray:'#8D8D8D'};
+function el(p,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function tx(p,x,y,s,o){return el(p,'text',Object.assign({x,y,'font-size':16,fill:K.ink},o||{}),s)}
+function mk(w,h){const s=document.createElementNS(NS,'svg');s.setAttribute('width',w);s.setAttribute('height',h);return s}
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const $=id=>document.getElementById(id);
+
+/* =================== GLOSSARY =================== */
+const T={
+ range:['Range','guess zone','From low to high: where we expect tomorrow\'s return to land.'],
+ spy:['SPY','basket','One fund you can buy that holds all 500 S&P 500 companies.'],
+ sp500:['S&P 500','the market','A list of the 500 biggest U.S. companies.'],
+ return:['Return','% change','How much the price changed since yesterday, in %. 100 → 102 = +2%.'],
+ width:['Width','size','How wide the range is. Too wide is useless; too narrow misses.'],
+ coverage:['Coverage','hit rate','Share of days the real return landed inside the range. Target: 90%.'],
+ miss:['Miss','outside','A day the real return landed outside the range. Should be rare and scattered.'],
+ fixed:['Fixed range','set & forget','±1.40%, learned once from 2015–2018 data, then never changed.'],
+ split:['Split conformal','sort & cut','Sort past error sizes, cut at 90%. The cut is your range.'],
+ conformal:['Conformal prediction · 2005','error ruler','Measure your past mistakes, sort them, and make the range just wide enough to cover 90% of them. Honest only if tomorrow looks like the past. The fixed ±1.40% is built this way.'],
+ control:['Control theory','feedback','The maths of thermostats and cruise control: measure, compare to the target, adjust.'],
+ aci:['ACI · 2021','confidence knob','Adaptive Conformal Inference. After a miss it asks for more confidence (90% → 94.5% → 99%…). Ask for more than 100% and the only honest range is infinite.'],
+ pid:['Conformal PID · 2023','this paper','Change the range width itself, like a thermostat: P reacts to today, I to the running total of misses, D looks ahead.'],
+ P:['P · Proportional','react','Missed today? Widen. Hit? Shrink a little. Steer back in proportion to how far off you are now.'],
+ I:['I · Integral','memory','Integral = running total. Keeps adding up misses; a long run of them pushes harder.'],
+ D:['D · Derivative','look ahead','A small model forecasts tomorrow\'s error size, so the range moves before the miss.'],
+ garch:['GARCH · 1986','jumpiness forecast','A classic model of how jumpy the market is. Big move today → expect big moves tomorrow, fading day by day (orange line).'],
+ volatility:['Volatility','jumpiness','How big the daily moves are right now.'],
+ loop:['Feedback loop','thermostat','Set the range → see the move → inside or miss? → adjust. Every day.'],
+ guarantee:['Guarantee','promise','In the long run, the share of misses settles at the target, whatever the data does.'],
+ forecaster:['Forecaster','any model','Whatever makes the point forecast. Conformal PID wraps around it.'],
+ test:['Test period','the exam','2020–2024. Never used to build or tune anything.'],
+ turbulent:['Turbulent period','storm','Days when the next month turned out very volatile (top 20%).'],
+ shock:['Shock','jolt','A move over 2.5% in one day, after a quiet month.'],
+ score:['Score','grade','Range width + a penalty for each miss. Lower is better.'],
+ streak:['Streak','clumping','A miss right after a miss. If misses were random: 10% chance.'],
+};
+function garchViz(s,w,h){const sx=w/500,sy=h/110;seed=8;let v=.7;const pts=[];
+ for(let i=0;i<40;i++){const big=i===10;const r=big?4.2:gauss()*Math.sqrt(v)*0.9;const bh=Math.min(80,Math.abs(r)*18)*sy;const x=(6+i*12)*sx;
+  el(s,'rect',{x,y:h-6-bh,width:8*sx,height:bh,fill:big?K.ink:K.gray});pts.push(`${x+4*sx},${h-6-Math.sqrt(v)*1.645*18*sy}`);v=0.022+0.12*r*r+0.85*v}
+ el(s,'polyline',{points:pts.join(' '),fill:'none',stroke:K.orange,'stroke-width':3});
+ tx(s,(6+10*12)*sx,12,'big move',{'font-size':12,'font-weight':700,'text-anchor':'middle'});return s}
+function aciKnob(s,f){const L=['90%','94.5%','99%','103.5%'];
+ L.forEach((t,j)=>{const x=j*104*f;el(s,'rect',{x,y:10,width:92*f,height:40,fill:j===3?K.pink:K.green,opacity:j===3?1:.3+j*.25});
+  tx(s,x+46*f,37,t,{'text-anchor':'middle','font-size':19*f+2,'font-weight':700,fill:j===3?'#fff':K.ink})});
+ tx(s,424*f,42,'→ ∞',{'font-size':28*f+2,'font-weight':700,fill:K.green});
+ tx(s,0,68,'confidence asked for: start · miss · miss · miss',{'font-size':13,fill:K.mut});return s}
+function miniViz(k,w){w=w||306;const s=mk(w,72);const sx=w/306;
+ const band=(a,b,c)=>el(s,'rect',{x:0,y:a,width:w,height:b-a,fill:c||K.yellow,opacity:.7});
+ if(k==='conformal'||k==='split'){const h=[8,14,22,30,34,30,24,18,12,8,6,4,3,2];h.forEach((v,i)=>el(s,'rect',{x:(14+i*20)*sx,y:66-v*1.6,width:15*sx,height:v*1.6,fill:i<10?K.ink:K.pink}));el(s,'line',{x1:212*sx,x2:212*sx,y1:4,y2:68,stroke:K.blue,'stroke-width':3});tx(s,218*sx,16,'90% cut',{fill:K.blue,'font-size':13})}
+ else if(k==='spy'||k==='sp500'){for(let i=0;i<60;i++)el(s,'rect',{x:10+(i%15)*9,y:10+Math.floor(i/15)*13,width:7,height:10,fill:K.ink,opacity:.75});tx(s,150,42,'→',{'font-size':26});el(s,'rect',{x:190,y:10,width:80,height:52,fill:K.blue});tx(s,230,43,'SPY',{fill:'#fff','text-anchor':'middle','font-weight':700,'font-size':20})}
+ else if(k==='return'){el(s,'rect',{x:40,y:26,width:40,height:40,fill:K.gray});el(s,'rect',{x:110,y:18,width:40,height:48,fill:K.blue});tx(s,60,20,'100',{'text-anchor':'middle'});tx(s,130,12,'102',{'text-anchor':'middle'});tx(s,182,48,'= +2%',{'font-size':26,'font-weight':700,fill:K.blue})}
+ else if(k==='coverage'){for(let i=0;i<10;i++)el(s,'circle',{cx:(22+i*29)*sx,cy:36,r:10,fill:i===6?K.pink:K.ink})}
+ else if(k==='miss'){band(22,50);el(s,'circle',{cx:150,cy:10,r:8,fill:K.pink});[40,90,210,260].forEach(x=>el(s,'circle',{cx:x,cy:36,r:6,fill:K.ink}))}
+ else if(k==='width'){[[10,30],[110,14],[210,4]].forEach(([x,h],i)=>{el(s,'rect',{x,y:36-h,width:86,height:2*h,fill:K.yellow,opacity:.8});el(s,'rect',{x,y:36-h,width:86,height:2*h,fill:'none',stroke:K.ink})})}
+ else if(k==='shock'){seed=4;for(let i=0;i<30;i++){const big=i===22;const h=big?56:4+rnd()*8;el(s,'rect',{x:6+i*10,y:68-h,width:7,height:h,fill:big?K.pink:K.gray})}tx(s,40,20,'quiet month',{fill:K.mut,'font-size':13})}
+ else if(k==='fixed'){band(22,50,K.gray);seed=2;[30,60,90,120,150].forEach(x=>el(s,'circle',{cx:x,cy:30+rnd()*12,r:4.5,fill:K.ink}));[185,215,245,275].forEach((x,i)=>el(s,'circle',{cx:x,cy:i%2?9:63,r:5.5,fill:K.pink}))}
+ else if(k==='loop'){['set','see','check','adjust'].forEach((q,i)=>{el(s,'rect',{x:4+i*75,y:20,width:64,height:30,fill:i===3?K.blue:'#fff',stroke:K.ink});tx(s,36+i*75,40,q,{'text-anchor':'middle','font-size':15,fill:i===3?'#fff':K.ink})})}
+ else if(k==='I'){el(s,'path',{d:'M110 6 L110 66 L170 66 L170 6',fill:'none',stroke:K.ink,'stroke-width':2.5});for(let i=0;i<7;i++)el(s,'circle',{cx:122+(i%3)*18,cy:57-Math.floor(i/3)*16,r:7,fill:K.pink});tx(s,184,40,'misses pile up',{fill:K.mut,'font-size':13})}
+ else if(k==='P'){[[22,0],[20,1],[30,0]].forEach(([h,m],i)=>{const x=20+i*95;el(s,'rect',{x,y:36-h,width:70,height:2*h,fill:K.yellow,opacity:.8});el(s,'circle',{cx:x+35,cy:m?36-h-6:38,r:6,fill:m?K.pink:K.ink})})}
+ else if(k==='D'){[8,10,8,13,20,30].forEach((v,i)=>el(s,'rect',{x:20+i*26,y:66-v*1.6,width:18,height:v*1.6,fill:K.gray}));el(s,'rect',{x:180,y:66-40*1.4,width:18,height:40*1.4,fill:'none',stroke:K.sun,'stroke-width':3,'stroke-dasharray':'4 3'});tx(s,214,44,'tomorrow?',{fill:K.sun,'font-weight':700,'font-size':15})}
+ else if(k==='garch'||k==='volatility'){s.setAttribute('height',80);garchViz(s,w,80)}
+ else if(k==='pid'){[['P','today',K.blue],['I','total',K.purple],['D','ahead',K.sun]].forEach(([a,b,c],i)=>{el(s,'rect',{x:6+i*100,y:8,width:90,height:56,fill:c});tx(s,24+i*100,46,a,{'font-size':30,'font-weight':700,fill:'#fff'});tx(s,50+i*100,42,b,{'font-size':14,fill:'#fff','font-weight':700})})}
+ else if(k==='aci'){aciKnob(s,Math.min(1,w/500))}
+ else if(k==='guarantee'){const pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push(`${8+i*7},${36+(i<6?26-i*5:Math.sin(i)*24*Math.exp(-t*3.5))}`)}el(s,'line',{x1:0,x2:w,y1:36,y2:36,stroke:K.blue,'stroke-dasharray':'5 4','stroke-width':2});el(s,'polyline',{points:pts.join(' '),fill:'none',stroke:K.ink,'stroke-width':2.2})}
+ else if(k==='turbulent'){seed=9;for(let i=0;i<34;i++){const st=i>=20&&i<30;const h=st?14+rnd()*40:3+rnd()*8;el(s,'rect',{x:4+i*9,y:68-h,width:7,height:h,fill:st?K.ink:K.gray})}el(s,'rect',{x:182,y:2,width:90,height:68,fill:'none',stroke:K.pink,'stroke-width':2,'stroke-dasharray':'4 3'})}
+ else if(k==='score'){el(s,'rect',{x:10,y:24,width:120,height:24,fill:K.blue});tx(s,70,41,'width',{'text-anchor':'middle',fill:'#fff','font-size':14});tx(s,140,43,'+',{'font-size':22});[0,1,2].forEach(i=>el(s,'rect',{x:160+i*36,y:24,width:30,height:24,fill:K.pink}));tx(s,212,66,'penalty per miss',{'text-anchor':'middle','font-size':12,fill:K.mut})}
+ else if(k==='streak'){[0,1,1,1,0,0,0,0,0,1,0,0].forEach((m,i)=>el(s,'circle',{cx:16+i*25,cy:36,r:8,fill:m?K.pink:K.ink}));el(s,'rect',{x:34,y:22,width:66,height:28,fill:'none',stroke:K.pink,'stroke-width':2})}
+ else if(k==='forecaster'){['AR','Theta','Prophet','…'].forEach((m,i)=>{el(s,'rect',{x:6+i*74,y:18,width:66,height:36,fill:'#fff',stroke:K.ink});tx(s,39+i*74,42,m,{'text-anchor':'middle','font-size':15})})}
+ else if(k==='test'){[['learn',K.gray,0,160],['tune',K.ink,160,40],['test',K.yellow,200,100]].forEach(([l,c,x,ww])=>{el(s,'rect',{x:x+2,y:22,width:ww-4,height:30,fill:c});tx(s,x+ww/2,42,l,{'text-anchor':'middle','font-size':14,fill:c===K.yellow?K.ink:'#fff'})})}
+ else if(k==='control'){el(s,'circle',{cx:60,cy:36,r:26,fill:'none',stroke:K.ink,'stroke-width':2.5});el(s,'line',{x1:60,y1:36,x2:76,y2:20,stroke:K.pink,'stroke-width':3});tx(s,110,32,'too cold → heat',{'font-size':14});tx(s,110,52,'too hot → cool',{'font-size':14})}
+ else {band(18,54);for(let i=0;i<9;i++)el(s,'circle',{cx:20+i*30,cy:36+gauss()*8,r:5,fill:K.ink})}
+ return s;}
+
+/* =================== ENGINE =================== */
+const stage=$('stage');
+const screens=[...document.querySelectorAll('.screen')];
+const SI=n=>screens.findIndex(s=>s.dataset.name===n);
+const maxStep=[];function countSteps(){screens.forEach((s,i)=>maxStep[i]=Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step)))}countSteps();
+let cur=0,step=0;
+function fit(){const sc=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`scale(${sc})`;stage.style.left=((innerWidth-1600*sc)/2)+'px';stage.style.top=((innerHeight-900*sc)/2)+'px';stage.dataset.sc=sc}
+addEventListener('resize',fit);fit();
+// tabs
+screens.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=s.dataset.name+'<i></i>';if(i&&s.dataset.part!==screens[i-1].dataset.part){b.classList.add('ps');b.dataset.part='PART '+s.dataset.part}b.onclick=()=>go(i,0);$('tabs').appendChild(b)});
+const KEYS=$('keys').innerHTML;
+$('ctot').textContent='/ '+screens.length;
+const hooks={};
+function render(){
+ screens.forEach((s,i)=>s.classList.toggle('on',i===cur));
+ const S=screens[cur];
+ S.querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('shown',+e.dataset.step<=step));
+ [...$('tabs').children].forEach((b,i)=>{b.className=(i<cur?'done':i===cur?'cur':'')+(b.dataset.part?' ps':'');if(i===cur)b.style.setProperty('--p',maxStep[i]?step/maxStep[i]:1)});
+ $('cnum').textContent=String(cur+1).padStart(2,'0');
+ // shelf
+ const seen=[];for(let i=0;i<=cur;i++)screens[i].querySelectorAll('.t').forEach(t=>{const k=t.dataset.t;if(!seen.includes(k))seen.push(k)});
+ const fresh=new Set([...S.querySelectorAll('.t')].map(t=>t.dataset.t));
+ $('wl').textContent='WORDS LEARNED · '+seen.length;
+ $('shelf').innerHTML=seen.slice().reverse().map(k=>`<span class="chip ${fresh.has(k)?'new':''}" data-t="${k}">${T[k][0]}</span>`).join('');
+ // notes
+ $('notes').innerHTML=`<h4>${S.dataset.name}<span>${S.dataset.time}</span></h4><ul>${S.dataset.notes.split('|').map(x=>`<li>${x}</li>`).join('')}</ul><div class="mono" style="font-size:12px;opacity:.6;margin-top:10px">step ${step}/${maxStep[cur]}</div>`;
+ $('keys').innerHTML=(S.dataset.next&&step===maxStep[cur])?`<span class="nexthint">NEXT → ${S.dataset.next}</span>`:KEYS;
+ if(hooks[cur])hooks[cur](step);
+ history.replaceState(null,'','#'+(cur+1)+'.'+step);
+ hidePop();
+}
+function go(i,s){cur=Math.max(0,Math.min(screens.length-1,i));step=s==null?0:Math.min(s,maxStep[cur]);closeModal();render()}
+function next(){if(modalOpen){closeModal();return}if(step<maxStep[cur]){step++;render()}else if(cur<screens.length-1)go(cur+1,0)}
+function prev(){if(modalOpen){closeModal();return}if(step>0){step--;render()}else if(cur>0)go(cur-1,maxStep[cur-1])}
+let t0=null,timerOn=false;
+setInterval(()=>{if(timerOn&&t0){const d=Math.floor((Date.now()-t0)/1000);$('timer').textContent=String(Math.floor(d/60)).padStart(2,'0')+':'+String(d%60).padStart(2,'0')}},500);
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+ const k=e.key;
+ if(k==='ArrowRight'||k===' '||k==='PageDown'){e.preventDefault();next()}
+ else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev()}
+ else if(k==='n'||k==='N'){const n=$('notes');n.style.display=n.style.display==='block'?'none':'block'}
+ else if(k==='t'||k==='T'){timerOn=!timerOn;if(timerOn&&!t0)t0=Date.now();$('timer').style.display=timerOn?'inline':'none'}
+ else if(k==='f'||k==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen()}
+ else if(k==='c'||k==='C'){const th=['fog','white','mint'];const i=(th.indexOf(document.body.dataset.theme||'fog')+1)%3;setTheme(th[i])}
+ else if(k==='Escape')closeModal();
+ else if(/^[1-4]$/.test(k)&&cur===SI('My questions'))openCard(+k-1);
+ else if((k==='d'||k==='D')&&cur===SI('Feedback loop'))$('nextDay').click();
+ else if(k==='Home')go(0,0);
+});
+
+function setTheme(t){if(t==='fog')delete document.body.dataset.theme;else document.body.dataset.theme=t;try{localStorage.setItem('itl-theme',t)}catch(e){}}
+try{const t=localStorage.getItem('itl-theme');if(t)setTheme(t)}catch(e){}
+/* =================== TERM POPOVER =================== */
+const pop=$('pop');
+function showPop(target){const k=target.dataset.t;if(!T[k])return;const [nm,ow,df]=T[k];
+ pop.innerHTML=`<div class="hd"><span class="nm">${nm}</span><span class="ow">${ow}</span></div><div class="df">${df}</div>`;pop.appendChild(miniViz(k));
+ pop.style.display='block';const sc=+stage.dataset.sc,sr=stage.getBoundingClientRect(),r=target.getBoundingClientRect();
+ let x=(r.left-sr.left)/sc,y=(r.bottom-sr.top)/sc+12;const h=pop.offsetHeight;
+ if(y+h>880)y=(r.top-sr.top)/sc-h-12;x=Math.max(10,Math.min(1600-350,x));pop.style.left=x+'px';pop.style.top=y+'px'}
+function hidePop(){pop.style.display='none'}
+stage.addEventListener('mouseover',e=>{const t=e.target.closest('.t,.chip');if(t)showPop(t)});
+stage.addEventListener('mouseout',e=>{const t=e.target.closest('.t,.chip');if(t)hidePop()});
+stage.addEventListener('click',e=>{const t=e.target.closest('.t,.chip');if(t){e.stopPropagation();pop.style.display==='block'?hidePop():showPop(t)}});
+
+/* =================== SCREEN 1 · TITLE =================== */
+(function(){const s=$('heroBand');const W=1456,m=112,h=52;seed=9;
+ el(s,'rect',{x:0,y:m-h,width:W,height:2*h,fill:K.yellow,style:'mix-blend-mode:multiply'});
+ el(s,'rect',{x:4,y:m-h+5,width:W,height:2*h,fill:K.blue,opacity:.16});
+ el(s,'line',{x1:0,x2:W,y1:m-h,y2:m-h,stroke:K.ink,'stroke-width':2});el(s,'line',{x1:0,x2:W,y1:m+h,y2:m+h,stroke:K.ink,'stroke-width':2});
+ tx(s,6,m-h-10,'+1.4%',{'font-size':18,'font-weight':700});tx(s,6,m+h+24,'−1.4%',{'font-size':18,'font-weight':700});
+ for(let i=0;i<40;i++){const x=80+i*30;let y=m+gauss()*26;const miss=i===15||i===31;if(i===15)y=m-h-30;if(i===31)y=m+h+28;if(!miss)y=Math.max(m-h+8,Math.min(m+h-8,y));el(s,'circle',{cx:x,cy:y,r:miss?9:7,fill:miss?K.pink:K.ink})}
+ el(s,'line',{x1:1330,x2:1330,y1:10,y2:220,stroke:K.ink,'stroke-dasharray':'4 5'});
+ tx(s,1322,14,'TOMORROW?',{'text-anchor':'end','font-size':14,'letter-spacing':2});
+ const q=el(s,'g',{});el(q,'circle',{cx:1330,cy:m,r:20,fill:'none',stroke:K.ink,'stroke-width':2.5,'stroke-dasharray':'5 4'});tx(q,1330,m+7,'?',{'text-anchor':'middle','font-size':22,'font-weight':700});
+ const a=el(s,'g',{style:'transition:opacity .4s'});el(a,'circle',{cx:1330,cy:m+18,r:11,fill:K.ink});tx(a,1350,m+24,'inside ✓',{'font-size':18,'font-weight':700});
+ const b=el(s,'g',{style:'transition:opacity .4s'});el(b,'circle',{cx:1395,cy:m-h-26,r:11,fill:K.pink});tx(b,1395,m+h+40,'day 2',{'text-anchor':'middle','font-size':13,fill:K.mut});tx(b,1378,m-h-20,'a miss ✗',{'text-anchor':'end','font-size':18,'font-weight':700,fill:K.pink});
+ el(s,'line',{x1:1395,x2:1395,y1:10,y2:220,stroke:K.ink,'stroke-dasharray':'4 5',opacity:.4});
+ hooks[0]=st=>{q.style.opacity=st>=1?0:1;a.style.opacity=st>=1?1:0;b.style.opacity=st>=2?1:0};
+ screens[0].querySelector('.pad').insertAdjacentHTML('beforeend','<span data-step="1"></span><span data-step="2"></span>');
+})();
+
+/* =================== SCREEN 2 · PROBLEM =================== */
+(function(){const a=$('w3a');seed=4;
+ for(let i=0;i<40;i++){const c=i%8,r=Math.floor(i/8);el(a,'rect',{x:c*10,y:6+r*14,width:8,height:11,fill:K.ink,opacity:.25+rnd()*.7})}
+ tx(a,98,48,'→',{'font-size':26,'font-weight':700});
+ el(a,'rect',{x:124,y:8,width:66,height:62,fill:K.blue});tx(a,157,48,'SPY',{'text-anchor':'middle','font-size':24,'font-weight':700,fill:'#fff'});
+ tx(a,0,96,'500 companies → 1 price',{'font-size':14,fill:K.mut});
+ const c=$('w3c');for(let i=0;i<10;i++){const x=18+(i%5)*38,y=24+Math.floor(i/5)*42;el(c,'circle',{cx:x,cy:y,r:16,fill:i===7?K.pink:K.ink});tx(c,x,y+6,i===7?'✗':'✓',{'text-anchor':'middle',fill:'#fff','font-size':15,'font-weight':700})}
+ const t=$('dataTl');[['learn 15–18',K.gray,'#fff',0,118],['tune 19',K.ink,'#fff',118,62],['test 2020–24',K.yellow,K.ink,180,120]].forEach(([l,cl,fc,x,w])=>{el(t,'rect',{x:x+1,y:6,width:w-2,height:32,fill:cl});tx(t,x+7,27,l,{'font-size':14,'font-weight':700,fill:fc})});
+})();
+
+/* =================== SCREEN 4 · OLD WAY =================== */
+(function(){const s=$('sortSvg');seed=21;const N=60,base=150,bw=9.6;
+ const v=[];for(let i=0;i<N;i++)v.push(Math.abs(gauss())*0.85+0.03);
+ const order=v.map((x,i)=>i).sort((a,b)=>v[a]-v[b]);const rank=[];order.forEach((idx,r)=>rank[idx]=r);
+ const cutR=Math.floor(N*0.9);const mx=Math.max(...v);
+ el(s,'line',{x1:0,x2:700,y1:base,y2:base,stroke:K.ink});
+ const bars=v.map((x,i)=>el(s,'rect',{x:0,y:base-x/mx*125,width:bw-2,height:x/mx*125,fill:K.ink,style:`transform:translateX(${8+i*bw*1.1}px);transition:transform .9s ease, fill .4s`}));
+ const cutX=8+cutR*bw*1.1-3;
+ const cut=el(s,'g',{style:'transition:opacity .5s'});
+ el(cut,'line',{x1:cutX,x2:cutX,y1:6,y2:base+4,stroke:K.blue,'stroke-width':3});
+ tx(cut,cutX-8,22,'1.40%',{'text-anchor':'end','font-size':24,'font-weight':700,fill:K.blue});
+ tx(cut,cutX/2,base+26,'← 90% of days →',{'text-anchor':'middle','font-size':16,'font-weight':700});
+ tx(cut,cutX+(700-cutX)/2,base+26,'10%',{'text-anchor':'middle','font-size':16,'font-weight':700,fill:K.pink});
+ const lbl=tx(s,8,base+26,'each bar = size of one day\'s move, 2015–2018',{'font-size':14,fill:K.mut,style:'transition:opacity .4s'});
+ // timeline + year chart
+ const tl=$('tl4');const segs=[['LEARN 2015–18',K.gray,'#fff',0,270],['TUNE 2019',K.ink,'#fff',270,106],['TEST 2020–24',K.yellow,K.ink,376,310]];
+ segs.forEach(([l,c,fc,x,w])=>{el(tl,'rect',{x:x+2,y:8,width:w-4,height:44,fill:c});tx(tl,x+14,37,l,{'font-size':18,'font-weight':700,fill:fc})});
+ tx(tl,270-12,37,'frozen ▸',{'text-anchor':'end','font-size':15,fill:'#fff'});
+ const y=$('yearSvg');const W=686,y0=370,y1=20;const Y=q=>y0-(q-50)/50*(y0-y1);
+ [50,60,70,80,90,100].forEach(t=>{el(y,'line',{x1:52,x2:W,y1:Y(t),y2:Y(t),stroke:K.faint});tx(y,44,Y(t)+5,t+'%',{'text-anchor':'end','font-size':14,fill:K.mut})});
+ const yrs=['2020','2021','2022','2023','2024'],fx=[70.8,89.3,64.1,89.6,92.5],pp=[88.5,89.7,88.8,91.6,90.5];
+ const paperG=el(y,'g',{style:'transition:opacity .5s'});
+ yrs.forEach((yr,i)=>{const cx=112+i*122;const bad=fx[i]<80;
+  el(y,'rect',{x:cx-52,y:Y(fx[i]),width:50,height:y0-Y(fx[i]),fill:K.gray});
+  tx(y,cx-27,Y(fx[i])-8,fx[i].toFixed(1),{'text-anchor':'middle','font-size':bad?22:17,'font-weight':700,fill:bad?K.pink:K.ink});
+  el(paperG,'rect',{x:cx+2,y:Y(pp[i]),width:50,height:y0-Y(pp[i]),fill:K.blue,style:'mix-blend-mode:multiply'});
+  tx(paperG,cx+27,Y(pp[i])-8,pp[i].toFixed(1),{'text-anchor':'middle','font-size':17,'font-weight':700,fill:K.blue});
+  tx(y,cx,y0+28,yr,{'text-anchor':'middle','font-size':20,'font-weight':700})});
+ el(y,'line',{x1:52,x2:W,y1:Y(90),y2:Y(90),stroke:K.ink,'stroke-width':2.5,'stroke-dasharray':'9 6'});
+ 
+ hooks[SI('Old way')]=st=>{const sorted=st>=1;bars.forEach((b,i)=>{const pos=sorted?rank[i]:i;b.style.transform=`translateX(${8+pos*bw*1.1}px)`;b.setAttribute('fill',st>=2&&rank[i]>=cutR?K.pink:K.ink)});cut.style.opacity=st>=2?1:0;lbl.style.opacity=st>=2?0:1;paperG.style.opacity=st>=4?1:0};
+})();
+
+/* =================== SCREEN 5 · PAPER =================== */
+(function(){const f=$('paperLines');[1,1,.9,1,.7,0,1,.95,1,.6].forEach(w=>{const d=document.createElement('div');d.style.cssText=`height:8px;margin:9px 0;width:${w*100}%;background:${w?K.faint:'transparent'}`;f.appendChild(d)});
+ const s=$('histSvg');const ev=[['1986','GARCH','forecasts how jumpy the market is (used in my extension)',K.orange,'garch'],['2005','Conformal prediction','honest ranges, but assumes the data never changes. The fixed ±1.40% is built this way.',K.gray,'conformal'],['2021','ACI','first fix for changing data; its range can become infinitely wide',K.green,'aci'],['2023','Conformal PID','this paper: fixes ACI by changing the width directly',K.blue,'pid']];
+ el(s,'line',{x1:10,x2:1016,y1:60,y2:60,stroke:K.ink,'stroke-width':3});
+ ev.forEach(([yr,nm,d,c,key],i)=>{const x=20+i*252;const g=el(s,'g',{class:'t','data-t':key});
+  el(g,'rect',{x:x-8,y:6,width:244,height:240,fill:'transparent'});
+  el(g,'circle',{cx:x+10,cy:60,r:14,fill:c,stroke:K.ink,'stroke-width':2});
+  tx(g,x,34,yr,{'font-size':26,'font-weight':700});
+  const nt=tx(g,x,104,nm,{'font-size':24,'font-weight':700,fill:i===3?K.blue:K.ink});
+  el(g,'rect',{x,y:110,width:nm.length*11.5,height:5,fill:K.yellow,style:'mix-blend-mode:multiply'});
+  const words=d.split(' ');let line='',ly=136;words.forEach(wd=>{if((line+' '+wd).length>26){tx(g,x,ly,line.trim(),{'font-size':17,fill:K.mut});line=wd;ly+=22}else line+=' '+wd});tx(g,x,ly,line.trim(),{'font-size':17,fill:K.mut})});
+ // terms in svg are not hoverable; ACI term added to shelf via hidden span
+ s.insertAdjacentHTML('afterend','<span class="t" data-t="aci" style="display:none"></span>');
+})();
+
+/* =================== SCREEN 6 · METHODS =================== */
+(function(){
+ // made-up days: calm → storm → calm (illustration only)
+ seed=51;const N=70,R=[],pre=[];
+ for(let i=0;i<120;i++)pre.push(Math.abs(gauss()*0.85));
+ for(let i=0;i<N;i++){const sd=i<24?0.75:i<44?2.5:0.85;R.push(gauss()*sd)}
+ R[24]=-4.8;
+ const quant=(a,p)=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.ceil(p*s.length)-1))]};
+ const e=r=>r?0.9:-0.1;  // miss → +0.9, hit → −0.1  (target 10% misses)
+ const sims={
+  fixed:()=>R.map(()=>1.4),
+  aci:()=>{let al=0.1;const sc=pre.slice();return R.map(r=>{const q=al<=0?Infinity:quant(sc,1-al);al-=0.05*e(Math.abs(r)>q);sc.push(Math.abs(r));return q})},
+  P:()=>{let q=1.4;return R.map(r=>{const o=q;q=Math.max(0.1,q+0.2*e(Math.abs(r)>o));return o})},
+  PI:()=>{let q=1.4,S=0;return R.map(r=>{const o=Math.max(0.1,q+0.12*S);const x=e(Math.abs(r)>o);q=Math.max(0.1,q+0.2*x);S+=x;return o})},
+  PID:()=>{let p=0,S=0,ew=0.68;return R.map(r=>{const o=Math.max(0.1,1.9*ew+p+0.12*S);const x=e(Math.abs(r)>o);p+=0.2*x;S+=x;ew=0.7*ew+0.3*Math.abs(r);return o})},
+  garch:()=>{let v=0.72,m=1.645;return R.map(r=>{const o=m*Math.sqrt(v);m=Math.max(0.3,m+0.15*e(Math.abs(r)>o));v=0.022+0.12*r*r+0.85*v;return o})}};
+ const MC={
+  fixed:{name:'Fixed',src:'Baseline · I added it',c:K.gray,full:'Split conformal: learn once, never update',
+   idea:'Sort 2015–2018 move sizes, cut at 90% → ±1.40%. Use it forever.',
+   good:'Simplest possible. Exactly 90% on the years it learned from.',bad:'Blind to change: when the market gets stormy, misses pile up.',
+   spy:'81.2% coverage · score 6.42'},
+  aci:{name:'ACI',src:'Before the paper · 2021',c:K.green,full:'Adaptive Conformal Inference',
+   idea:'Turns a <b>confidence knob</b>: miss → ask for more (90% → 94.5% → 99%); hit → relax a little.',
+   good:'Adapts to change and hits 90% in the long run.',bad:'Past 100% confidence the range becomes <b>infinite</b>: true, but useless. The flaw the paper fixes.',
+   spy:'90.1% coverage · 5 infinite days · score ∞'},
+  P:{name:'P',src:'In the paper',c:K.blue,full:'P = <span class="t" data-t="P">Proportional</span> (the paper calls it quantile tracking)',
+   idea:'Turns the <b>width</b> directly, not the confidence: miss → wider, hit → a bit narrower.',
+   good:'Never infinite. Simple. Long-run 90% guarantee.',bad:'Moves only <b>after</b> a miss, in fixed steps: lags in a crash; misses come in streaks (20.3%).',
+   spy:'89.8% coverage · score 5.49 · 18 COVID misses'},
+  PI:{name:'PI',src:'In the paper',c:K.purple,full:'+ I = <span class="t" data-t="I">Integral</span> (running total of misses)',
+   idea:'P, plus a push that grows with the running total of misses.',
+   good:'Corrects long, steady drift. The paper\'s favourite combination.',bad:'One more setting, hand-tuned per dataset. On SPY it did not help, likely because it was tuned on calm 2019.',
+   spy:'89.7% coverage · score 5.63 · 20 COVID misses'},
+  PID:{name:'PID',src:'In the paper · full method',c:K.sun,full:'+ D = <span class="t" data-t="D">Derivative</span> (look ahead)',
+   idea:'PI, plus a small model (Theta) that forecasts tomorrow\'s error size and moves the range <b>first</b>.',
+   good:'Moves before the miss. Best score in my test; fewer streaks (13.5%).',bad:'Slow (refits a model every day). The paper says it "can actually hurt".',
+   spy:'88.8% coverage · score 4.99 · 13 COVID misses'},
+  garch:{name:'P + GARCH',src:'My extension · not in the paper',c:K.orange,full:'GARCH: forecasts jumpiness from the <b>size</b> of recent moves',
+   idea:'Range = P\'s multiplier × GARCH\'s jumpiness forecast (orange line). Big move today → wider tomorrow.',
+   good:'Widens the day <b>after</b> a big move, before any miss. Fewest COVID misses and streaks (8.1%).',bad:'Mine: one asset, only 8 shocks. Still only 67.5% right after a shock. Built for markets.',
+   spy:'89.2% coverage · 8 COVID misses'}};
+ const order=['fixed','aci','P','PI','PID','garch'];
+ const S=$('simSvg'),W=844,H=400,M=200,SC=24,X0=40,DW=(W-X0)/N,X=i=>X0+i*DW;
+ el(S,'rect',{x:X(24),y:0,width:DW*20,height:H,fill:K.pink,opacity:.08});
+ tx(S,X(24)+6,16,'STORM',{'font-size':13,'letter-spacing':2,fill:K.pink,'font-weight':700});
+ [-6,-4,-2,0,2,4,6].forEach(v=>{el(S,'line',{x1:X0,x2:W,y1:M-v*SC,y2:M-v*SC,stroke:v?K.faint:K.ink,'stroke-dasharray':v?'':'4 6'});tx(S,X0-6,M-v*SC+5,(v>0?'+':v<0?'−':'')+Math.abs(v)+'%',{'text-anchor':'end','font-size':13,fill:K.mut})});
+ const g=el(S,'g',{});let timer=null,curK='fixed';
+ function draw(key,anim){curK=key;const qs=sims[key](),c=MC[key].c;clearInterval(timer);g.innerHTML='';let i=0,miss=0,inf=0,prevInf=false;
+  const one=()=>{const q=qs[i],r=R[i],x=X(i),isInf=!isFinite(q),hh=isInf?M:Math.min(q*SC,M);
+   el(g,'rect',{x,y:M-hh,width:DW+.3,height:2*hh,fill:c,opacity:isInf?.22:.32});
+   if(!isInf){el(g,'line',{x1:x,x2:x+DW,y1:M-hh,y2:M-hh,stroke:c,'stroke-width':2.2});el(g,'line',{x1:x,x2:x+DW,y1:M+hh,y2:M+hh,stroke:c,'stroke-width':2.2})}
+   else if(!prevInf){tx(g,x+2,40,'∞',{'font-size':30,'font-weight':700,fill:K.green})}
+   prevInf=isInf;const m=Math.abs(r)>q;if(m)miss++;if(isInf)inf++;
+   el(g,'circle',{cx:x+DW/2,cy:Math.max(6,Math.min(H-6,M-r*SC)),r:m?5.5:3.8,fill:m?K.pink:K.ink});
+   i++;$('simStat').innerHTML=`<b style="color:${K.pink}">${miss}</b> misses in ${i} days`+(inf?` · <b style="color:${K.green}">${inf}</b> days with an infinite range`:'')};
+  if(!anim){while(i<N)one()}else timer=setInterval(()=>{one();if(i>=N)clearInterval(timer)},13)}
+ function cardViz(k){if(k==='aci'){const s=mk(500,76);return aciKnob(s,1)}if(k==='garch'){const s=mk(500,84);return garchViz(s,500,84)}
+  return miniViz(k==='fixed'?'fixed':k==='PI'?'I':k==='PID'?'D':'P',500)}
+ function show(st){const i=Math.min(st,5),k=order[i],o=MC[k];[...$('mTabs').children].forEach((b,j)=>b.classList.toggle('on',j===i&&st<6));
+  if(st>=6)return;
+  $('mCard').innerHTML=`<div class="box" style="height:100%;padding:14px 20px;border-top:10px solid ${o.c};display:flex;flex-direction:column">
+   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="big" style="font-size:46px">${o.name}</span><span style="font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;background:${o.c};color:#fff">${o.src}</span></div>
+   <div style="font-family:var(--head);font-stretch:85%;font-size:19px;font-weight:700;margin-top:2px;line-height:1.15">${o.full}</div>
+   <p class="small" style="margin-top:8px;font-size:17px;line-height:1.35">${o.idea}</p>
+   <div id="mViz" style="margin-top:8px"></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px">
+    <div><div class="kick" style="color:${K.green};font-size:13px">✓ Strength</div><div class="small" style="font-size:16px;line-height:1.3;margin-top:2px">${o.good}</div></div>
+    <div><div class="kick" style="color:${K.pink};font-size:13px">✗ Limitation</div><div class="small" style="font-size:16px;line-height:1.3;margin-top:2px">${o.bad}</div></div></div>
+   <div style="margin-top:auto;border-top:2px solid var(--ink);padding-top:8px;display:flex;align-items:center;gap:10px"><span class="tag real inl" style="font-size:11px">Real · SPY 2020–24</span><span style="font-family:var(--head);font-weight:700;font-size:19px;font-stretch:85%">${o.spy}</span></div></div>`;
+  const v=cardViz(k);v.style.cssText='display:block;background:var(--panel)';$('mViz').appendChild(v);draw(k,true)}
+ order.forEach((k,i)=>{const b=document.createElement('button');b.className='mtab';b.innerHTML=`<i style="background:${MC[k].c}"></i>${MC[k].name}`;b.onclick=()=>go(SI('Methods'),i);$('mTabs').appendChild(b)});
+ $('mTabs').insertAdjacentHTML('afterend',[1,2,3,4,5].map(i=>`<span data-step="${i}" style="display:none"></span>`).join('')+'<span class="t" data-t="aci" style="display:none"></span><span class="t" data-t="fixed" style="display:none"></span>');
+ $('replay').onclick=()=>draw(curK,true);
+ hooks[SI('Methods')]=show;
+})();
+
+/* =================== SCREEN 7 · LOOP =================== */
+(function(){const s=$('loopSvg');const cx=272,cy=250,R=170;
+ el(s,'circle',{cx,cy,r:R,fill:'none',stroke:K.ink,'stroke-width':2,'stroke-dasharray':'2 8'});
+ const st=[['1 · SET','tomorrow\'s range'],['2 · SEE','the real move'],['3 · CHECK','inside or miss?'],['4 · ADJUST','miss → wider · hit → narrower']];
+ const nodes=st.map((q,i)=>{const a=-Math.PI/2+i*Math.PI/2;const x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);const g=el(s,'g',{});
+  const r=el(g,'rect',{x:x-96,y:y-38,width:192,height:76,fill:'#fff',stroke:K.ink,'stroke-width':2});
+  tx(g,x,y-4,q[0],{'text-anchor':'middle','font-size':24,'font-weight':700});tx(g,x,y+20,q[1],{'text-anchor':'middle','font-size':i===3?13:15,fill:K.mut});return r});
+ [45,135,225,315].forEach(d=>{const a=(d-90)*Math.PI/180;const x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);el(s,'path',{d:`M${x-8} ${y-8} L${x+8} ${y} L${x-8} ${y+8}`,transform:`rotate(${d} ${x} ${y})`,fill:'none',stroke:K.ink,'stroke-width':3})});
+ tx(s,cx,cy-6,'every',{'text-anchor':'middle','font-size':24,fill:K.mut});tx(s,cx,cy+22,'trading day',{'text-anchor':'middle','font-size':24,fill:K.mut});
+ // illustrative return sequence: calm → storm → calm (in %)
+ seed=33;const rets=[];for(let i=0;i<60;i++){const sd=i<20?0.7:i<38?2.6:i<48?1.4:0.8;rets.push(gauss()*sd)}
+ const sv=$('stairSvg');const W=852,H=250,M=125,SC=22,DW=14;let day=0,misses=0,q=1.40;const hist=[];
+ const g=el(sv,'g',{});el(sv,'line',{x1:0,x2:W,y1:M,y2:M,stroke:K.ink,opacity:.3,'stroke-dasharray':'4 6'});
+ const hint=tx(sv,W/2,M+6,'press "Next day" →',{'text-anchor':'middle','font-size':22,fill:K.mut});
+ function draw(){g.innerHTML='';hist.forEach((d,i)=>{const x=6+i*DW,hh=Math.min(d.q*SC,M-4);
+   el(g,'rect',{x,y:M-hh,width:DW-1,height:2*hh,fill:K.yellow,style:'mix-blend-mode:multiply'});
+   el(g,'line',{x1:x,x2:x+DW-1,y1:M-hh,y2:M-hh,stroke:K.ink,'stroke-width':1.6});el(g,'line',{x1:x,x2:x+DW-1,y1:M+hh,y2:M+hh,stroke:K.ink,'stroke-width':1.6});
+   const yy=Math.max(6,Math.min(H-6,M-d.r*SC));el(g,'circle',{cx:x+DW/2,cy:yy,r:d.miss?5.5:4,fill:d.miss?K.pink:K.ink})});
+  hint.style.display=hist.length?'none':'block';$('dayN').textContent=day;$('missN').textContent=misses;$('rateN').textContent=day?Math.round(misses/day*100)+'%':'–'}
+ function flash(i){nodes.forEach((n,j)=>n.setAttribute('fill',j===i?(i===2?K.pink:i===3?K.yellow:'#E8F1F8'):'#fff'))}
+ function step1(anim){if(day>=rets.length)return;const r=rets[day];const miss=Math.abs(r)>q;hist.push({q,r,miss});if(miss)misses++;q=Math.max(0.2,q+(miss?0.18:-0.02));day++;draw();
+  if(anim){[0,1,2,3].forEach(i=>setTimeout(()=>flash(i),i*120));setTimeout(()=>flash(-1),560)}}
+ $('nextDay').onclick=()=>step1(true);$('tenDays').onclick=()=>{for(let i=0;i<10;i++)step1(false);flash(3);setTimeout(()=>flash(-1),400)};
+ $('resetDays').onclick=()=>{day=0;misses=0;q=1.40;hist.length=0;draw()};draw();
+ screens[SI('Feedback loop')].querySelector('.pad').insertAdjacentHTML('beforeend','<span class="t" data-t="loop" style="display:none"></span>');
+})();
+
+(function(){const s=$('balSvg');
+ tx(s,0,16,'10 days, exactly 1 miss:',{'font-size':15,'font-weight':700});
+ for(let i=0;i<10;i++){const m=i===3;const x=6+i*30;el(s,'rect',{x,y:m?28:48,width:24,height:m?40:20,fill:m?K.pink:K.blue,opacity:m?1:.8});tx(s,x+12,m?84:84,m?'+.18':'−.02',{'text-anchor':'middle','font-size':10,fill:m?K.pink:K.blue,'font-weight':700})}
+ tx(s,312,58,'= 0',{'font-size':30,'font-weight':700});tx(s,312,82,'range stays put',{'font-size':13,fill:K.mut});
+})();
+/* =================== SCREEN 8 · CLAIMS =================== */
+(function(){const C=$('claims');
+ const L=[['1','A <span class="t" data-t="guarantee">guarantee</span>','Long-run coverage hits the target, even when the data shifts.','guarantee'],
+ ['2','Adapts','To seasonality, trends and general shifts.','adapt'],
+ ['3','Any <span class="t" data-t="forecaster">forecaster</span>','The authors used AR, Theta, Prophet and a Transformer.','forecaster'],
+ ['4','Real evidence','4-week-ahead U.S. statewide COVID-19 death forecasts: better coverage than the CDC\'s official ensemble. Also tested on electricity demand, market returns and temperature.','evidence']];
+ L.forEach(([n,h,d,v],i)=>{const c=document.createElement('div');c.dataset.step=i;c.style.cssText=`border-top:8px solid ${K.green};background:#fff;border-left:2px solid ${K.ink};border-right:2px solid ${K.ink};border-bottom:2px solid ${K.ink};padding:18px 20px;min-height:460px`;
+  c.innerHTML=`<div class="big" style="font-size:64px;color:${K.green};mix-blend-mode:multiply">${n}</div><div class="big" style="font-size:34px;margin-top:6px">${h}</div><p class="small" style="margin-top:10px">${d}</p>`;
+  let vz;if(v==='adapt'){vz=mk(300,110);let p='';for(let x=0;x<=300;x+=4){const yy=60-Math.sin(x/22)*18-x/12;p+=(x?'L':'M')+x+' '+yy}el(vz,'path',{d:p,fill:'none',stroke:K.ink,'stroke-width':2.5});let a='',b='';for(let x=0;x<=300;x+=4){const yy=60-Math.sin(x/22)*18-x/12;a+=(x?'L':'M')+x+' '+(yy-14);b+=(x?'L':'M')+x+' '+(yy+14)}el(vz,'path',{d:a,fill:'none',stroke:K.blue,'stroke-width':2});el(vz,'path',{d:b,fill:'none',stroke:K.blue,'stroke-width':2});tx(vz,4,104,'the range follows the trend',{'font-size':14,fill:K.mut})}
+  else if(v==='evidence'){vz=mk(300,110);el(vz,'rect',{x:8,y:30,width:120,height:50,fill:K.gray});tx(vz,68,52,'CDC official',{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'});tx(vz,68,70,'ensemble',{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'});tx(vz,150,62,'<',{'text-anchor':'middle','font-size':30,'font-weight':700});el(vz,'rect',{x:172,y:30,width:120,height:50,fill:K.blue});tx(vz,232,52,'Conformal',{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'});tx(vz,232,70,'PID',{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'});tx(vz,150,104,'better coverage',{'text-anchor':'middle','font-size':13,fill:K.mut})}
+  else {vz=miniViz(v,300)}
+  vz.style.cssText='display:block;margin-top:16px;background:var(--panel)';c.appendChild(vz);C.appendChild(c)});
+})();
+
+/* =================== SCREEN 9 · QUESTIONS =================== */
+(function(){const s=$('setupSvg');
+ tx(s,0,22,'SPY daily · Yahoo Finance · 2015–2024 · each day\'s range uses only data up to the day before',{'font-size':19});
+ const segs=[['LEARN 2015–18',K.gray,'#fff',0,260],['TUNE 2019',K.ink,'#fff',260,110],['TEST 2020–24 · 1,258 days · never peeked at',K.yellow,K.ink,370,400]];
+ segs.forEach(([l,c,fc,x,w])=>{el(s,'rect',{x:x+2,y:36,width:w-4,height:44,fill:c});tx(s,x+12,64,l,{'font-size':17,'font-weight':700,fill:fc})});
+ const cond=[['All days','1,258',K.ink,'#fff'],['Turbulent periods','430',K.blue,'#fff'],['First 5 days after a shock','40 (8 shocks)',K.pink,'#fff']];
+ tx(s,800,30,'JUDGED IN THREE CONDITIONS',{'font-size':13,'letter-spacing':2,fill:K.mut});
+ cond.forEach(([a,b,c,fc],i)=>{const x=800+i*220;el(s,'rect',{x,y:36,width:210,height:96,fill:c,style:'mix-blend-mode:multiply'});tx(s,x+12,72,b,{'font-size':28,'font-weight':700,fill:fc});tx(s,x+12,98,a,{'font-size':15,fill:fc,'font-weight':700})});
+ tx(s,0,112,'Methods: Fixed · ACI · P · PI · PID · P + GARCH (mine) · target 90% for all',{'font-size':17,fill:K.mut});
+ s.insertAdjacentHTML('afterend','<span class="t" data-t="test" style="display:none"></span><span class="t" data-t="turbulent" style="display:none"></span><span class="t" data-t="shock" style="display:none"></span>');
+})();
+(function(){const s=$('aciSvg');
+ const rows=[['ACI (2021)',K.green,'∞','average width: infinite',true],['Paper\'s P',K.blue,'17.6','average width',false]];
+ rows.forEach(([n,c,v,l,inf],i)=>{const y=12+i*80;
+  tx(s,0,y+26,n,{'font-size':24,'font-weight':700,fill:c});
+  tx(s,0,y+50,'coverage 89.4%',{'font-size':16,fill:K.mut});
+  if(inf){const g=el(s,'linearGradient',{id:'fadeG'});el(g,'stop',{offset:'0','stop-color':c});el(g,'stop',{offset:'1','stop-color':c,'stop-opacity':0});
+   el(s,'rect',{x:170,y:y+8,width:430,height:34,fill:'url(#fadeG)'});
+   tx(s,184,y+34,v+'  '+l,{'font-size':20,'font-weight':700,fill:'#fff'});
+   tx(s,586,y+34,'→',{'font-size':26,'font-weight':700,fill:c,'text-anchor':'end'})}
+  else{el(s,'rect',{x:170,y:y+8,width:90,height:34,fill:c});
+   tx(s,272,y+34,v+'  '+l,{'font-size':20,'font-weight':700,fill:c})}
+ });
+ tx(s,0,166,'Same hit rate. Only one of them gives a usable range.',{'font-size':17,'font-weight':700});
+ const G=[['The promise is a long-run average.','It says nothing about the days right after a crash starts.',3,K.orange],
+  ['P reacts to whether it missed, not how big the move was.','So it widens only after misses and lags in a crash. My P + GARCH targets this.',-1,K.orange],
+  ['Its market tests were single stocks.','Amazon and Google 2006–2014, Microsoft 2015–2021. Not the whole-market fund.',0,K.blue],
+  ['Extra parts are not always better.','The paper says D "can actually hurt"; the I settings are hand-set per dataset.',2,K.blue]];
+ G.forEach(([h,b,q,c],i)=>{const d=document.createElement('div');d.dataset.step=i+1;
+  d.style.cssText='display:flex;gap:16px;align-items:flex-start;border-top:2px solid var(--ink);padding:12px 0 12px';
+  d.innerHTML=`<div class="big" style="font-size:44px;min-width:34px;color:var(--pink)">${i+1}</div><div style="flex:1"><div style="font-family:var(--head);font-weight:700;font-stretch:85%;font-size:25px;line-height:1.15">${h}</div><div class="small" style="margin-top:3px">${b}</div></div><button class="btn" style="background:${c};font-size:18px;padding:8px 14px;white-space:nowrap" title="Open">→ ${q<0?'GARCH':'Q'+(q+1)}</button>`;
+  d.querySelector('button').onclick=()=>{if(q<0){go(SI('Methods'),5);return}go(SI('My questions'),0);openCard(q)};$('gaps').appendChild(d)});
+})();
+const Q=[
+ {q:'Q1',c:K.blue,t:'Does it keep its 90% promise on real stock data?',a:'YES',ac:K.green},
+ {q:'Q2',c:K.blue,t:'Does it avoid ACI\'s infinitely wide ranges?',a:'YES',ac:K.green},
+ {q:'Q3',c:K.blue,t:'Do the extra parts, I and D, make it better?',a:'PARTLY',ac:K.sun},
+ {q:'Q4',c:K.orange,t:'Does "90% on average" hide failures right after a crash starts?',a:'YES, IT HIDES',ac:K.pink}];
+(function(){const C=$('cards');Q.forEach((o,i)=>{const d=document.createElement('div');d.className='fc';d.style.setProperty('--c',o.c);d.style.transform=`rotate(${[-1,.8,-.5,1,-.7][i]}deg)`;
+ d.innerHTML=`<div class="qn">${o.q}</div><div class="qt">${o.t}</div><div class="flip">CLICK OR PRESS ${i+1} ↻</div><div class="st"><span class="stamp" style="color:${o.ac};font-size:24px">${o.a}</span></div>`;
+ d.onclick=()=>openCard(i);C.appendChild(d)})})();
+let modalOpen=false;
+function closeModal(){if(!modalOpen)return;$('modal').style.display='none';modalOpen=false}
+function bars(s,data,opt){/* data:[label,value,color] */const W=+s.getAttribute('width'),H=+s.getAttribute('height');const lo=opt.lo,hi=opt.hi,y0=H-34,y1=20;const Y=v=>y0-(v-lo)/(hi-lo)*(y0-y1);
+ for(let t=lo;t<=hi;t+=opt.tick){el(s,'line',{x1:44,x2:W,y1:Y(t),y2:Y(t),stroke:K.faint});tx(s,38,Y(t)+5,t,{'text-anchor':'end','font-size':13,fill:K.mut})}
+ const bw=(W-60)/data.length;data.forEach(([l,v,c],i)=>{const x=56+i*bw;if(v==null){tx(s,x+bw/2-6,y0-20,'∞',{'text-anchor':'middle','font-size':40,'font-weight':700,fill:c});}else{el(s,'rect',{x,y:Y(v),width:bw-18,height:y0-Y(v),fill:c});tx(s,x+(bw-18)/2,Y(v)-8,opt.fmt?opt.fmt(v):v,{'text-anchor':'middle','font-size':18,'font-weight':700})}tx(s,x+(bw-18)/2,y0+24,l,{'text-anchor':'middle','font-size':17,'font-weight':700})});
+ if(opt.target!=null){el(s,'line',{x1:44,x2:W,y1:Y(opt.target),y2:Y(opt.target),stroke:K.ink,'stroke-width':2.5,'stroke-dasharray':'9 6'});tx(s,W,Y(opt.target)-8,opt.tlabel,{'text-anchor':'end','font-size':14,'font-weight':700})}}
+function openCard(i){const o=Q[i];const card=$('modal').querySelector('.card');card.style.setProperty('--c',o.c);
+ const B=$('mbody');B.innerHTML=`<div style="display:flex;align-items:center;gap:26px"><span class="big" style="font-size:96px;color:${o.c}">${o.q}</span><div style="flex:1"><div style="font-size:30px;line-height:1.2">${o.t}</div></div><span class="stamp" style="color:${o.ac};font-size:40px">${o.a}</span></div><div class="tag real inl" style="margin-top:12px">Real results · SPY · test 2020–2024</div><div id="mv" style="margin-top:14px;display:flex;gap:36px;align-items:flex-start"></div>`;
+ const V=$('mv');
+ const panel=(found,plain,why)=>`<div style="flex:1;display:flex;flex-direction:column;gap:14px">${found}${plain?`<div style="border-left:6px solid ${K.yellow};padding:2px 0 2px 14px"><div class="kick" style="color:var(--ink)">In plain words</div><p class="small" style="margin-top:4px">${plain}</p></div>`:''}<div style="background:${K.ink};color:${K.paper};padding:14px 18px"><div class="kick" style="color:${K.yellow}">Why we care</div><p class="small" style="margin-top:4px">${why}</p></div></div>`;
+ if(i===0){const s=mk(700,420);bars(s,[['Fixed',81.2,K.gray],['ACI',90.1,K.green],['P',89.8,K.blue],['PI',89.7,K.purple],['PID',88.8,K.sun]],{lo:70,hi:95,tick:5,target:90,tlabel:'target 90%',fmt:v=>v.toFixed(1)+'%'});V.appendChild(s);
+  V.insertAdjacentHTML('beforeend',panel('<p style="font-size:28px"><b>Yes.</b> Every self-correcting method lands within about <span class="hl">1 point of 90%</span>. The fixed range gets 81.2%.</p>',
+   'Coverage = share of days the real move landed inside the range. The paper promised 90%; on SPY it delivered about 90%.',
+   'This is the paper\'s main promise. If it failed on real stock data, nothing else would matter.'))}
+ if(i===1){const L=document.createElement('div');L.style.width='640px';
+  const s=mk(640,300);bars(s,[['ACI',5,K.green],['P',0,K.blue],['PI',0,K.purple],['PID',0,K.sun]],{lo:0,hi:6,tick:1,fmt:v=>v+' days'});L.appendChild(s);
+  const il=mk(640,130);tx(il,0,16,'WHAT AN INFINITE RANGE LOOKS LIKE',{'font-size':12,'letter-spacing':2,fill:K.mut});
+  el(il,'rect',{x:110,y:30,width:530,height:34,fill:K.green,opacity:.35});tx(il,0,53,'ACI',{'font-size':20,'font-weight':700,fill:K.green});tx(il,118,53,'←  −∞   anything can happen   +∞  →',{'font-size':17,'font-weight':700});
+  el(il,'rect',{x:300,y:80,width:150,height:34,fill:K.blue,opacity:.35});el(il,'rect',{x:300,y:80,width:150,height:34,fill:'none',stroke:K.blue,'stroke-width':2});tx(il,0,103,'P',{'font-size':20,'font-weight':700,fill:K.blue});tx(il,375,103,'wider, but finite',{'text-anchor':'middle','font-size':15,'font-weight':700});
+  L.appendChild(il);L.insertAdjacentHTML('beforeend','<div class="tag ill inl">Illustration (bottom strip)</div>');V.appendChild(L);
+  V.insertAdjacentHTML('beforeend',panel('<p style="font-size:28px"><b>Yes.</b> ACI\'s range became <span class="hl">infinitely wide on 5 days</span>. P, PI and PID: <b>0 days</b>.</p>',
+   'On those 5 days ACI said "tomorrow SPY will move between −∞ and +∞". That is never wrong, and it tells you nothing. The paper changes the width directly instead of the confidence level, so this cannot happen.',
+   'ACI goes infinite after a run of misses, which is exactly when the market is stormy and you need a forecast most.'))}
+ if(i===2){const s=mk(700,430);const y0=360,Y=v=>y0-v/7*330;
+  for(let t=0;t<=7;t++){el(s,'line',{x1:40,x2:700,y1:Y(t),y2:Y(t),stroke:K.faint});tx(s,32,Y(t)+5,t,{'text-anchor':'end','font-size':13,fill:K.mut})}
+  el(s,'line',{x1:40,x2:700,y1:Y(6.42),y2:Y(6.42),stroke:K.gray,'stroke-width':2.5,'stroke-dasharray':'8 6'});tx(s,696,Y(6.42)-8,'fixed range: 6.42',{'text-anchor':'end','font-size':15,'font-weight':700,fill:K.gray});
+  const B=[['P',5.49,K.blue,'the base'],['PI',5.63,K.purple,'P + I (memory)'],['PID',4.99,K.sun,'P + I + D (look-ahead)']];
+  B.forEach(([n,v,c,d],j)=>{const x=80+j*215;el(s,'rect',{x,y:Y(v),width:120,height:y0-Y(v),fill:c});tx(s,x+60,Y(v)-10,v.toFixed(2),{'text-anchor':'middle','font-size':22,'font-weight':700});tx(s,x+60,y0+26,n,{'text-anchor':'middle','font-size':20,'font-weight':700});tx(s,x+60,y0+46,d,{'text-anchor':'middle','font-size':14,fill:K.mut})});
+  [['+ I','+0.14 worse',K.pink,0],['+ D','−0.64 better',K.green,1]].forEach(([a,b2,c,j])=>{const x=200+j*215+47;el(s,'path',{d:`M${x-34} 140 L${x+30} 140`,stroke:K.ink,'stroke-width':2.5,'marker-end':''});tx(s,x+34,146,'▸',{'font-size':20,'text-anchor':'middle'});tx(s,x,124,a,{'text-anchor':'middle','font-size':20,'font-weight':700});tx(s,x,168,b2,{'text-anchor':'middle','font-size':15,'font-weight':700,fill:c})});
+  V.appendChild(s);
+  V.insertAdjacentHTML('beforeend',panel('<p style="font-size:24px"><span class="t" data-t="score">Score</span> = range width + a penalty for each miss. Like golf: <b>lower wins</b>. Being wide or missing a lot both cost points.</p><p style="font-size:22px">Start with P: <b>5.49</b>. Add I: <b style="color:'+K.pink+'">5.63, slightly worse</b>. Then add D: <b style="color:'+K.green+'">4.99, the best</b>.</p>',
+   'I (memory) did not help, likely because its setting was tuned on calm 2019, when misses never piled up. D (look-ahead) did help. ACI has no score: an infinite width means an infinite score.',
+   'The paper sells I and D as upgrades. On SPY only D paid off, so "more parts" is not automatically better.'))}
+ if(i===3){const s=mk(820,450);const W=820,y0=400,y1=20;const Y=v=>y0-(v-40)/60*(y0-y1);const G=['All days','Turbulent periods','First 5 days after a shock'];const D=[[81.2,62.8,55.0],[89.8,84.9,62.5],[88.8,81.4,62.5],[89.2,84.4,67.5]];const C=[K.gray,K.blue,K.sun,K.orange];
+  for(let t=40;t<=100;t+=10){el(s,'line',{x1:44,x2:W,y1:Y(t),y2:Y(t),stroke:K.faint});tx(s,38,Y(t)+5,t,{'text-anchor':'end','font-size':13,fill:K.mut})}
+  el(s,'rect',{x:566,y:10,width:254,height:430,fill:K.pink,opacity:.12});
+  G.forEach((g,gi)=>{const gx=64+gi*256;D.forEach((d,mi)=>{const x=gx+mi*50;el(s,'rect',{x,y:Y(d[gi]),width:44,height:y0-Y(d[gi]),fill:C[mi]});tx(s,x+22,Y(d[gi])-7,d[gi].toFixed(1),{'text-anchor':'middle','font-size':14,'font-weight':700})});tx(s,gx+98,y0+26,g,{'text-anchor':'middle','font-size':16,'font-weight':700})});
+  el(s,'line',{x1:44,x2:W,y1:Y(90),y2:Y(90),stroke:K.ink,'stroke-width':2.5,'stroke-dasharray':'9 6'});
+  V.appendChild(s);V.insertAdjacentHTML('beforeend',panel('<div><span class="leg"><i style="background:'+K.gray+'"></i>Fixed</span><span class="leg"><i style="background:'+K.blue+'"></i>P</span><span class="leg"><i style="background:'+K.sun+'"></i>PID</span><span class="leg"><i style="background:'+K.orange+'"></i>Mine</span></div><p style="font-size:24px">~90% over all days, but only <span class="hl">55–68%</span> in the first 5 days after a shock: about <b>1 miss in 3</b>.</p>',
+   'The 90% is an average over five years. Calm days are easy and pull the average up; the first days of a crash are hard and get hidden inside it. The guarantee is still true: it is a long-run promise, not a promise for every week.',
+   'Nobody loses money on an average day. Losses happen in the first days of a crash, exactly where the range is weakest. So "90% on average" can look safe while failing when it matters.'))}
+ $('modal').style.display='block';modalOpen=true;document.querySelectorAll('.fc')[i].classList.add('seen')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.classList.contains('x'))closeModal()});
+
+/* =================== START =================== */
+(function(){countSteps();const h=location.hash.slice(1).split('.');const a=+h[0]||1,b=+h[1]||0;go(a-1,b);
+ const qp=new URLSearchParams(location.search);if(qp.get('card'))openCard(+qp.get('card')-1);if(qp.get('theme'))setTheme(qp.get('theme'));if(qp.get('notes'))$('notes').style.display='block'})();
+</script>
+</body>
+</html>
