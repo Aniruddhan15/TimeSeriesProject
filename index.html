@@ -253,7 +253,7 @@ svg .t{cursor:help}
 </section>
 
 <!-- =============== 7 · LOOP =============== -->
-<section class="screen" data-name="Feedback loop" data-part="2" data-next="The methods: P, plus I, D, ACI and my GARCH version" data-time="1:30" style="--acc:var(--sun)"
+<section class="screen" data-name="Feedback loop" data-part="2" data-next="In plain words: ACI, P, PI and PID" data-time="1:30" style="--acc:var(--sun)"
  data-notes="This is P, the heart of the paper. Click Next day (or press D) a few times.|Each day: set the range, see the real move, check inside or miss, adjust.|Where the numbers come from: my step size 0.2 × (miss − 10%). Miss: 0.2 × 0.9 = +0.18. Hit: 0.2 × (−0.1) = −0.02.|Ratio 9 : 1. Ten days with exactly 1 miss: +0.18 − 9 × 0.02 = 0, so the range stays put. 2 misses in 10 → net wider; 0 misses → net narrower. That is why misses settle at 1 day in 10.|The loop itself is the paper's P rule (they call it quantile tracking). The drawing and the 0.2 step are mine.|Keep clicking into the storm: P widens only after misses, so it lags. That lag is what my extension fixes.">
  <div class="blob" style="left:-140px;bottom:-160px;width:460px;height:460px;border-radius:50%;background:var(--sun);opacity:.5"></div>
  <div class="pad">
@@ -283,11 +283,22 @@ svg .t{cursor:help}
  </div>
 </section>
 
+<!-- =============== 6a · PLAIN WORDS =============== -->
+<section class="screen" data-name="Plain words" data-part="2" data-next="The methods: all six on the same made-up days" data-time="1:00" style="--acc:var(--blue)"
+ data-notes="Before the chart, the four names in plain words. Each one adds ONE idea to the one before.|ACI (2021, before the paper): a confidence knob. After a miss it asks to be more sure. Too many misses and it asks for over 100%: the range becomes infinite.|P: react. Missed? Wider. Hit? A bit narrower. Like a driver steering back into the lane.|PI: react + remember. It keeps a running total of misses; lots of misses lately → push harder.|PID: react + remember + look ahead. It guesses tomorrow's error size, so it can widen before the miss.">
+ <div class="pad">
+  <div class="kick">Part 2 · The paper · 06 · In plain words</div>
+  <h2 class="mis">ACI, P, PI, PID in plain words</h2>
+  <p class="abs" style="left:0;top:96px;font-size:24px">All four answer one question: <b>how wide should tomorrow's range be?</b> Each adds <span class="hl">one idea</span> to the one before.</p>
+  <div class="abs" id="pwCards" style="left:0;right:0;top:160px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px"></div>
+ </div>
+</section>
+
 <!-- =============== 6 · METHODS =============== -->
 <section class="screen" data-name="Methods" data-part="2" data-next="Fixes & gaps: what the paper fixed, and what it left open" data-time="1:30" style="--acc:var(--purple)"
  data-notes="Press → to switch method; the same made-up days are replayed each time.|Fixed: never moves, so the storm breaks it.|ACI (2021): turns a confidence knob. After misses it asks for 94.5%, 99%, then over 100%, and the only honest range is infinite. That is the flaw the paper fixes.|P = Proportional: change the width directly. Miss +0.18, hit −0.02. Never infinite, but it only moves after a miss.|PI: I = Integral, the running total of misses. A long run of misses pushes harder.|PID: D = Derivative, look ahead. A small model forecasts tomorrow's error size and moves the range first. The paper says this can also hurt.|P + GARCH (mine): GARCH forecasts jumpiness from the size of recent moves. It widens the day AFTER a big move, before any miss.|Last press: P, PI, PID are the paper's; ACI is what it fixes; Fixed is my baseline; P + GARCH is mine. The paper prefers PI. Which works best on SPY? Answered after my questions (take-home).">
  <div class="pad">
-  <div class="kick">Part 2 · The paper · 06 · The methods</div>
+  <div class="kick">Part 2 · The paper · 07 · The methods</div>
   <h2 class="mis">Six ways to set the range <span style="font-size:34px;color:var(--mut)">· press → to try each</span></h2>
   <div class="abs" id="mTabs" style="left:0;right:0;top:96px;display:flex;gap:10px"></div>
   <div class="abs box" style="left:0;top:162px;width:880px;height:538px;padding:14px 18px">
@@ -330,24 +341,19 @@ svg .t{cursor:help}
 </section>
 
 <!-- =============== 9 · FIXES AND GAPS =============== -->
-<section class="screen" data-name="Fixes & gaps" data-part="3" data-next="My questions: testing each gap on SPY" data-time="1:00" style="--acc:var(--pink)"
- data-notes="Left side is the paper's own result, not mine. Before: ACI (Gibbs &amp; Candès 2021). After a run of misses ACI can output an infinitely wide range: 'anything can happen tomorrow'.|Paper's Amazon test (AR forecaster): both hit 89.4% coverage, but ACI's average width was infinite; P's was 17.6.|The fix: P adjusts the range's width directly instead of the confidence level, so it never blows up. The paper shows ACI is a special case of this.|Right side: what the paper leaves open. Each gap became one of my questions.|1 · The guarantee is a long-run average; it says nothing about the days right after a crash starts → Q4.|2 · P reacts to WHETHER it missed, not to HOW BIG the move was, so it lags in a crash → my GARCH extension (Methods, last tab).|3 · Its market tests were single stocks (Amazon and Google 2006–2014, Microsoft 2015–2021), not the whole-market fund → Q1, SPY.|4 · Extra parts are not always better: the paper itself says D 'can actually hurt', and the I settings are hand-set per dataset → Q3.|Note: the fixed ±1.40% baseline and every SPY number are from my test, not from the paper.">
- <div class="blob" style="right:-140px;bottom:-180px;width:480px;height:480px;border-radius:50%;background:var(--pink);opacity:.3"></div>
+<section class="screen" data-name="Fixes & gaps" data-part="3" data-next="My questions: testing each one on SPY" data-time="1:00" style="--acc:var(--pink)"
+ data-notes="Two fixes, three misses. Keep it short.|Fix 1: no infinite ranges. ACI could say 'anything can happen'; the paper's range always stays usable (Q2).|Fix 2: back to 90%. It corrects itself every day, so it stays near 90% when markets change (Q1).|Press →: three misses.|Miss 1: only 90% on average. Right after a crash starts it is about 1 miss in 3 (Q4).|Miss 2: it reacts late. It widens only after it has already missed (my GARCH version targets this).|Miss 3: extra parts don't always help. I and D need hand-tuning (Q3).">
+ <div class="blob" style="right:-140px;bottom:-180px;width:480px;height:480px;border-radius:50%;background:var(--pink);opacity:.25"></div>
  <div class="pad">
-  <div class="kick">Part 3 · My test · 07 · Fixes and gaps</div>
-  <h2 class="mis">What the paper fixes, and what it leaves open</h2>
-  <div class="abs box" style="left:0;top:116px;width:660px;padding:22px 26px 20px;box-shadow:8px 8px 0 var(--blue)">
-    <div class="big" style="font-size:34px;color:var(--blue)">✓ What it fixes</div>
-    <p class="small" style="margin-top:8px">The method before it, <span class="t" data-t="aci">ACI</span> (2021), can panic after a run of misses and say <i>"tomorrow, anything can happen"</i>: an <b>infinitely wide</b> range. True, but useless.</p>
-    <svg id="aciSvg" width="608" height="170" style="margin-top:12px"></svg>
-    <div class="tag real inl" style="margin-top:4px;background:var(--blue)">The paper's results · Amazon stock · AR forecaster</div>
-    <p class="small" style="margin-top:12px"><b>The fix:</b> adjust the range's <b>width</b> directly (P), not its confidence level, so it never blows up. ACI turns out to be a special case of the paper's method.</p>
+  <div class="kick">Part 3 · My test · 08 · Fixes and gaps</div>
+  <h2 class="mis">What the paper fixes, and what it misses</h2>
+  <div class="abs" style="left:0;top:130px;width:660px">
+    <div class="big" style="font-size:46px;color:var(--green)">✓ 2 fixes</div>
+    <div id="fixList" style="margin-top:10px"></div>
   </div>
-  <p class="abs small mut" style="left:0;bottom:0;width:660px;font-size:16px">The fixed ±1.40% baseline and every SPY number in this talk come from <b>my</b> test, not from the paper.</p>
-  <div class="abs" style="left:730px;right:0;top:116px">
-    <div class="big" style="font-size:34px;color:var(--pink)">? What it leaves open</div>
-    <div class="small mut" style="margin-top:2px">each gap became one of my questions, or my extension</div>
-    <div id="gaps" style="margin-top:12px"></div>
+  <div class="abs" data-step="1" style="left:740px;right:0;top:130px">
+    <div class="big" style="font-size:46px;color:var(--pink)">✗ 3 misses</div>
+    <div id="missList" style="margin-top:10px"></div>
   </div>
  </div>
 </section>
@@ -357,7 +363,7 @@ svg .t{cursor:help}
  data-notes="Setup first: SPY daily, 2015–2024. Learn 2015–18, tune 2019, test 2020–24 (1,258 trading days, never peeked at). Each day's range uses only earlier data.|Three conditions: all days (1,258), turbulent periods (430), first 5 days after a shock (40 days, 8 shocks).|Click each card (or press 1–4). Q1 yes, Q2 yes, Q3 partly, Q4 yes it hides.|Q3: say 'likely' because I was tuned on calm 2019.|Q4: with only 40 shock days, small gaps between methods are noise; the drop for everyone is the point.">
  <div class="dots" style="right:-10px;bottom:-10px;width:360px;height:90px;background-image:radial-gradient(var(--orange) 2px,transparent 2.4px);background-size:10px 10px;opacity:.5"></div>
  <div class="pad">
-  <div class="kick">Part 3 · My test · 08 · Four questions</div>
+  <div class="kick">Part 3 · My test · 09 · Four questions</div>
   <h2 class="mis">Four questions I asked the data</h2>
   <div class="abs" style="left:0;right:0;top:96px">
     <svg id="setupSvg" width="1456" height="150"></svg>
@@ -637,28 +643,28 @@ stage.addEventListener('click',e=>{const t=e.target.closest('.t,.chip');if(t){e.
   garch:()=>{let v=0.72,m=1.645;return R.map(r=>{const o=m*Math.sqrt(v);m=Math.max(0.3,m+0.15*e(Math.abs(r)>o));v=0.022+0.12*r*r+0.85*v;return o})}};
  const MC={
   fixed:{name:'Fixed',src:'Baseline · I added it',c:K.gray,full:'Split conformal: learn once, never update',
-   idea:'Sort 2015–2018 move sizes, cut at 90% → ±1.40%. Use it forever.',
-   good:'Simplest possible. Exactly 90% on the years it learned from.',bad:'Blind to change: when the market gets stormy, misses pile up.',
+   idea:'Learn ±1.40% once from 2015–2018. Never change it.',
+   good:'Simple.',bad:'Never adapts: storms break it.',
    spy:'81.2% coverage · score 6.42'},
   aci:{name:'ACI',src:'Before the paper · 2021',c:K.green,full:'Adaptive Conformal Inference',
-   idea:'Turns a <b>confidence knob</b>: miss → ask for more (90% → 94.5% → 99%); hit → relax a little.',
-   good:'Adapts to change and hits 90% in the long run.',bad:'Past 100% confidence the range becomes <b>infinite</b>: true, but useless. The flaw the paper fixes.',
+   idea:'Miss → ask to be more sure (90% → 94.5% → 99%…). Too many misses → infinite range.',
+   good:'Adapts to change.',bad:'Can go infinite: useless.',
    spy:'90.1% coverage · 5 infinite days · score ∞'},
   P:{name:'P',src:'In the paper',c:K.blue,full:'P = <span class="t" data-t="P">Proportional</span> (the paper calls it quantile tracking)',
-   idea:'Turns the <b>width</b> directly, not the confidence: miss → wider, hit → a bit narrower.',
-   good:'Never infinite. Simple. Long-run 90% guarantee.',bad:'Moves only <b>after</b> a miss, in fixed steps: lags in a crash; misses come in streaks (20.3%).',
+   idea:'Miss → wider. Hit → a bit narrower.',
+   good:'Never infinite.',bad:'Reacts only after a miss.',
    spy:'89.8% coverage · score 5.49 · 18 COVID misses'},
   PI:{name:'PI',src:'In the paper',c:K.purple,full:'+ I = <span class="t" data-t="I">Integral</span> (running total of misses)',
-   idea:'P, plus a push that grows with the running total of misses.',
-   good:'Corrects long, steady drift. The paper\'s favourite combination.',bad:'One more setting, hand-tuned per dataset. On SPY it did not help, likely because it was tuned on calm 2019.',
+   idea:'P, plus it remembers the total of misses.',
+   good:'Fixes long drifts.',bad:'Needs hand-tuning; no gain on SPY.',
    spy:'89.7% coverage · score 5.63 · 20 COVID misses'},
   PID:{name:'PID',src:'In the paper · full method',c:K.sun,full:'+ D = <span class="t" data-t="D">Derivative</span> (look ahead)',
-   idea:'PI, plus a small model (Theta) that forecasts tomorrow\'s error size and moves the range <b>first</b>.',
-   good:'Moves before the miss. Best score in my test; fewer streaks (13.5%).',bad:'Slow (refits a model every day). The paper says it "can actually hurt".',
+   idea:'PI, plus it forecasts tomorrow\'s error size.',
+   good:'Moves before the miss.',bad:'Slow, and can hurt.',
    spy:'88.8% coverage · score 4.99 · 13 COVID misses'},
   garch:{name:'P + GARCH',src:'My extension · not in the paper',c:K.orange,full:'GARCH: forecasts jumpiness from the <b>size</b> of recent moves',
-   idea:'Range = P\'s multiplier × GARCH\'s jumpiness forecast (orange line). Big move today → wider tomorrow.',
-   good:'Widens the day <b>after</b> a big move, before any miss. Fewest COVID misses and streaks (8.1%).',bad:'Mine: one asset, only 8 shocks. Still only 67.5% right after a shock. Built for markets.',
+   idea:'P × a forecast of how jumpy tomorrow will be.',
+   good:'Widens right after a big move.',bad:'Tested on one asset only.',
    spy:'89.2% coverage · 8 COVID misses'}};
  const order=['fixed','aci','P','PI','PID','garch'];
  const S=$('simSvg'),W=844,H=400,M=200,SC=24,X0=40,DW=(W-X0)/N,X=i=>X0+i*DW;
@@ -682,11 +688,11 @@ stage.addEventListener('click',e=>{const t=e.target.closest('.t,.chip');if(t){e.
   $('mCard').innerHTML=`<div class="box" style="height:100%;padding:14px 20px;border-top:10px solid ${o.c};display:flex;flex-direction:column">
    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="big" style="font-size:46px">${o.name}</span><span style="font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;background:${o.c};color:#fff">${o.src}</span></div>
    <div style="font-family:var(--head);font-stretch:85%;font-size:19px;font-weight:700;margin-top:2px;line-height:1.15">${o.full}</div>
-   <p class="small" style="margin-top:8px;font-size:17px;line-height:1.35">${o.idea}</p>
+   <p class="small" style="margin-top:8px;font-size:19px;line-height:1.35">${o.idea}</p>
    <div id="mViz" style="margin-top:8px"></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px">
-    <div><div class="kick" style="color:${K.green};font-size:13px">✓ Strength</div><div class="small" style="font-size:16px;line-height:1.3;margin-top:2px">${o.good}</div></div>
-    <div><div class="kick" style="color:${K.pink};font-size:13px">✗ Limitation</div><div class="small" style="font-size:16px;line-height:1.3;margin-top:2px">${o.bad}</div></div></div>
+    <div><div class="kick" style="color:${K.green};font-size:13px">✓ Strength</div><div style="font-family:var(--head);font-weight:700;font-stretch:85%;font-size:22px;line-height:1.2;margin-top:4px">${o.good}</div></div>
+    <div><div class="kick" style="color:${K.pink};font-size:13px">✗ Limitation</div><div style="font-family:var(--head);font-weight:700;font-stretch:85%;font-size:22px;line-height:1.2;margin-top:4px">${o.bad}</div></div></div>
    <div style="margin-top:auto;border-top:2px solid var(--ink);padding-top:8px;display:flex;align-items:center;gap:10px"><span class="tag real inl" style="font-size:11px">Real · SPY 2020–24</span><span style="font-family:var(--head);font-weight:700;font-size:19px;font-stretch:85%">${o.spy}</span></div></div>`;
   const v=cardViz(k);v.style.cssText='display:block;background:var(--panel)';$('mViz').appendChild(v);draw(k,true)}
  order.forEach((k,i)=>{const b=document.createElement('button');b.className='mtab';b.innerHTML=`<i style="background:${MC[k].c}"></i>${MC[k].name}`;b.onclick=()=>go(SI('Methods'),i);$('mTabs').appendChild(b)});
@@ -752,27 +758,37 @@ stage.addEventListener('click',e=>{const t=e.target.closest('.t,.chip');if(t){e.
  tx(s,0,112,'Methods: Fixed · ACI · P · PI · PID · P + GARCH (mine) · target 90% for all',{'font-size':17,fill:K.mut});
  s.insertAdjacentHTML('afterend','<span class="t" data-t="test" style="display:none"></span><span class="t" data-t="turbulent" style="display:none"></span><span class="t" data-t="shock" style="display:none"></span>');
 })();
-(function(){const s=$('aciSvg');
- const rows=[['ACI (2021)',K.green,'∞','average width: infinite',true],['Paper\'s P',K.blue,'17.6','average width',false]];
- rows.forEach(([n,c,v,l,inf],i)=>{const y=12+i*80;
-  tx(s,0,y+26,n,{'font-size':24,'font-weight':700,fill:c});
-  tx(s,0,y+50,'coverage 89.4%',{'font-size':16,fill:K.mut});
-  if(inf){const g=el(s,'linearGradient',{id:'fadeG'});el(g,'stop',{offset:'0','stop-color':c});el(g,'stop',{offset:'1','stop-color':c,'stop-opacity':0});
-   el(s,'rect',{x:170,y:y+8,width:430,height:34,fill:'url(#fadeG)'});
-   tx(s,184,y+34,v+'  '+l,{'font-size':20,'font-weight':700,fill:'#fff'});
-   tx(s,586,y+34,'→',{'font-size':26,'font-weight':700,fill:c,'text-anchor':'end'})}
-  else{el(s,'rect',{x:170,y:y+8,width:90,height:34,fill:c});
-   tx(s,272,y+34,v+'  '+l,{'font-size':20,'font-weight':700,fill:c})}
- });
- tx(s,0,166,'Same hit rate. Only one of them gives a usable range.',{'font-size':17,'font-weight':700});
- const G=[['The promise is a long-run average.','It says nothing about the days right after a crash starts.',3,K.orange],
-  ['P reacts to whether it missed, not how big the move was.','So it widens only after misses and lags in a crash. My P + GARCH targets this.',-1,K.orange],
-  ['Its market tests were single stocks.','Amazon and Google 2006–2014, Microsoft 2015–2021. Not the whole-market fund.',0,K.blue],
-  ['Extra parts are not always better.','The paper says D "can actually hurt"; the I settings are hand-set per dataset.',2,K.blue]];
- G.forEach(([h,b,q,c],i)=>{const d=document.createElement('div');d.dataset.step=i+1;
-  d.style.cssText='display:flex;gap:16px;align-items:flex-start;border-top:2px solid var(--ink);padding:12px 0 12px';
-  d.innerHTML=`<div class="big" style="font-size:44px;min-width:34px;color:var(--pink)">${i+1}</div><div style="flex:1"><div style="font-family:var(--head);font-weight:700;font-stretch:85%;font-size:25px;line-height:1.15">${h}</div><div class="small" style="margin-top:3px">${b}</div></div><button class="btn" style="background:${c};font-size:18px;padding:8px 14px;white-space:nowrap" title="Open">→ ${q<0?'GARCH':'Q'+(q+1)}</button>`;
-  d.querySelector('button').onclick=()=>{if(q<0){go(SI('Methods'),5);return}go(SI('My questions'),0);openCard(q)};$('gaps').appendChild(d)});
+(function(){
+ const row=(n,c,h,d,q)=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:18px;align-items:center;border-top:2px solid var(--ink);padding:18px 0';
+  r.innerHTML=`<div class="big" style="font-size:60px;min-width:42px;color:${c}">${n}</div><div style="flex:1"><div class="big" style="font-size:38px">${h}</div><p class="small" style="margin-top:4px;font-size:20px">${d}</p></div><button class="btn" style="background:${c};font-size:18px;padding:8px 14px;white-space:nowrap">→ ${q<0?'GARCH':'Q'+(q+1)}</button>`;
+  r.querySelector('button').onclick=()=>{if(q<0){go(SI('Methods'),5);return}go(SI('My questions'),0);openCard(q)};return r};
+ [['1','No infinite ranges','ACI could say "anything can happen". The paper\'s range always stays usable.',1],
+  ['2','Back to 90%','It corrects itself every day, so it stays near 90% when markets change.',0]]
+  .forEach(([n,h,d,q])=>$('fixList').appendChild(row(n,K.green,h,d,q)));
+ [['1','Only 90% on average','Right after a crash starts: about 1 miss in 3.',3],
+  ['2','It reacts late','It widens only after it has already missed.',-1],
+  ['3','Extra parts don\'t always help','I and D need hand-tuning.',2]]
+  .forEach(([n,h,d,q])=>$('missList').appendChild(row(n,K.pink,h,d,q)));
+})();
+(function(){const C=$('pwCards');
+ const P=[['ACI','Adaptive Conformal Inference','the confidence knob',K.green,'Before the paper · 2021',
+   'After a miss, it asks to be more sure: 90% → 94.5% → 99%… Ask for over 100% and the range becomes infinite.','aci'],
+  ['P','Proportional','react',K.blue,'The paper',
+   'Missed today? Make tomorrow\'s range a bit wider. Hit? A tiny bit narrower.','P'],
+  ['PI','+ Integral','react + remember',K.purple,'The paper',
+   'Also keeps a running count of misses. Lots of misses lately? Push harder.','I'],
+  ['PID','+ Derivative','react + remember + look ahead',K.sun,'The paper',
+   'Also guesses tomorrow\'s error size, so it can widen before the miss.','D']];
+ const ana=['like asking "how sure do I want to be?"','like a driver steering back into the lane','like noticing you keep drifting left','like slowing down before a curve'];
+ P.forEach(([n,full,nick,c,src,d,v],i)=>{const k=document.createElement('div');if(i)k.dataset.step=i;
+  k.style.cssText=`border:2px solid ${K.ink};border-top:10px solid ${c};background:#fff;padding:16px 18px;height:520px;display:flex;flex-direction:column`;
+  k.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="font-size:72px;color:${c}">${n}</span></div>
+   <div style="font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)">${full} · ${src}</div>
+   <div class="big" style="font-size:32px;margin-top:10px">"${nick}"</div>
+   <p class="small" style="margin-top:10px;font-size:20px;line-height:1.35">${d}</p>
+   <p class="small" style="margin-top:8px;font-size:17px;font-style:italic;color:var(--mut)">${ana[i]}</p>
+   <div class="pwv" style="margin-top:auto"></div>`;
+  const vz=v==='aci'?aciKnob(mk(300,76),0.6):miniViz(v,300);vz.style.cssText='display:block;background:var(--panel)';k.querySelector('.pwv').appendChild(vz);C.appendChild(k)});
 })();
 const Q=[
  {q:'Q1',c:K.blue,t:'Does it keep its 90% promise on real stock data?',a:'YES',ac:K.green},

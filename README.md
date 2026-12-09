@@ -32,12 +32,13 @@ The talk has three parts. A divider on the tabs marks each part, and on the last
 4. The paper: the idea, plus a timeline with hover pictures (1:00)
 5. Claims: what the authors promise (1:00)
 6. Feedback loop: how P corrects itself (+0.18 / −0.02, ratio 9 : 1) (1:30)
-7. Methods: Fixed, ACI, P, PI, PID, P + GARCH, with strengths and limitations; which ones are in the paper (1:30)
+7. Plain words: ACI, P, PI, PID in one line each (1:00)
+8. Methods: Fixed, ACI, P, PI, PID, P + GARCH, with strengths and limitations; which ones are in the paper (1:30)
 
 **Part 3 · My test**
-8. Fixes & gaps: what the paper fixed in ACI, and the four gaps it left, each linked to a question (1:00)
-9. My questions: test setup plus four flash cards (3:00)
-10. Take-home: three numbers, which method is best, strengths and weaknesses (0:45)
+9. Fixes & gaps: 2 fixes and 3 misses, each linked to a question (1:00)
+10. My questions: test setup plus four flash cards (3:00)
+11. Take-home: three numbers, which method is best, strengths and weaknesses (0:45)
 
 ## Checking it
 
